@@ -16,19 +16,19 @@ private val DarkColorScheme = darkColorScheme(
     onSecondary = Color.White,
     onBackground = Color(0xFFE0E0E0),
     onSurface = Color(0xFFE0E0E0),
-    outline = Color(0xFF424242)
+    outline = Color(0xFF333333)
 )
 
 private val LightColorScheme = lightColorScheme(
     primary = PrimaryForest,
     secondary = SecondaryFresh,
-    background = BgCream,
-    surface = SurfaceCard,
+    background = BaseBgCream,
+    surface = BaseSurfaceCard,
     onPrimary = Color.White,
     onSecondary = Color.White,
-    onBackground = TextCharcoal,
-    onSurface = TextCharcoal,
-    outline = BorderGreen
+    onBackground = BaseTextCharcoal,
+    onSurface = BaseTextCharcoal,
+    outline = BaseBorderGreen
 )
 
 @Composable
