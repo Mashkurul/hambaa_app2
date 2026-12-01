@@ -43,16 +43,16 @@ fun HambaaOutlinedTextField(
         trailingIcon = trailingIcon,
         singleLine = singleLine,
         visualTransformation = visualTransformation,
-        textStyle = TextStyle(color = TextCharcoal, fontSize = 14.sp),
+        textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp),
         shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = TextCharcoal,
-            unfocusedTextColor = TextCharcoal,
-            disabledTextColor = TextCharcoal,
-            focusedContainerColor = Color.White,
-            unfocusedContainerColor = Color.White,
+            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+            disabledTextColor = MaterialTheme.colorScheme.onSurface,
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
             focusedBorderColor = PrimaryForest,
-            unfocusedBorderColor = BorderGreen
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
         )
     )
 }
