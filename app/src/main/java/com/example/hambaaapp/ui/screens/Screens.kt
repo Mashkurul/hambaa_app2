@@ -131,7 +131,7 @@ fun HambaaBottomNav(activeScreen: Int, onNavigate: (Int) -> Unit) {
         NavigationBarItem(
             selected = activeScreen == 4,
             onClick = { onNavigate(4) },
-            icon = { Icon(Icons.Default.Face, contentDescription = "Cows") },
+            icon = { Icon(Icons.Default.Pets, contentDescription = "Cows") },
             label = { Text("Cows", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
         )
         NavigationBarItem(
@@ -456,7 +456,7 @@ fun DashboardScreen(viewModel: HambaaViewModel) {
                 title = "Total Cows",
                 value = "${44 + cows.size}",
                 badge = "+2 new",
-                icon = { Icon(Icons.Default.Face, contentDescription = null, tint = PrimaryForest) },
+                icon = { Icon(Icons.Default.Pets, contentDescription = null, tint = PrimaryForest) },
                 onClick = { viewModel.navigateTo(4) }
             )
             DashboardKpiCard(
