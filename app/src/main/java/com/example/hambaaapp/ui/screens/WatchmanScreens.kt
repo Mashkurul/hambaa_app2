@@ -62,7 +62,7 @@ fun WatchmanAppRoot(viewModel: HambaaViewModel) {
 @Composable
 fun WatchmanBottomNav(activeScreen: Int, onNavigate: (Int) -> Unit) {
     NavigationBar(
-        containerColor = Color.White,
+        containerColor = SurfaceCard,
         tonalElevation = 8.dp
     ) {
         NavigationBarItem(
@@ -160,7 +160,7 @@ fun WatchmanDashboardScreen(viewModel: HambaaViewModel) {
 
         // Recent Visitors Preview
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -212,7 +212,7 @@ fun WatchmanAttendanceScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Shift Attendance", subtitle = "Main Gate Duty Timestamps", onBack = { viewModel.navigateTo(301) })
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -255,7 +255,7 @@ fun WatchmanAttendanceScreen(viewModel: HambaaViewModel) {
         }
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -330,7 +330,7 @@ fun WatchmanVisitorsScreen(viewModel: HambaaViewModel) {
 
             filtered.forEach { v ->
                 Surface(
-                    color = Color.White,
+                    color = SurfaceCard,
                     shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(1.dp, BorderGreen),
                     modifier = Modifier.fillMaxWidth().clickable {
@@ -390,7 +390,7 @@ fun WatchmanRegisterVisitorScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Register Visitor", subtitle = "Main Gate Access Control", onBack = { viewModel.navigateTo(303) })
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -463,7 +463,7 @@ fun WatchmanVisitorDetailsScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Visitor Gate Pass", subtitle = "#${visitor.id} • ${visitor.visitorType}", onBack = { viewModel.navigateTo(303) })
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -538,7 +538,7 @@ fun WatchmanLogsScreen(viewModel: HambaaViewModel) {
 
         filtered.forEach { log ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.fillMaxWidth()
@@ -575,7 +575,7 @@ fun WatchmanVehiclesScreen(viewModel: HambaaViewModel) {
 
         vehicles.forEach { veh ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.fillMaxWidth()
@@ -614,7 +614,7 @@ fun WatchmanDeliveriesScreen(viewModel: HambaaViewModel) {
 
         deliveries.forEach { del ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.fillMaxWidth()
@@ -655,7 +655,7 @@ fun WatchmanReportIncidentScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Report Security Incident", subtitle = "Instant alert to Farm Owner", onBack = { viewModel.navigateTo(301) })
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -707,7 +707,7 @@ fun WatchmanReportIncidentScreen(viewModel: HambaaViewModel) {
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) {
-                    Text("Submit Incident Report", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("Submit Incident Report", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = SurfaceCard)
                 }
             }
         }
@@ -767,7 +767,7 @@ fun WatchmanInstructionsScreen(viewModel: HambaaViewModel) {
 
         instructions.forEach { ins ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.fillMaxWidth()
@@ -800,7 +800,7 @@ fun WatchmanNotificationsScreen(viewModel: HambaaViewModel) {
 
         notifs.forEach { n ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, if (n.unread) PrimaryForest else BorderGreen),
                 modifier = Modifier.fillMaxWidth()
@@ -858,7 +858,7 @@ fun WatchmanProfileScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Watchman Profile", subtitle = "Shift & security credentials")
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -879,7 +879,7 @@ fun WatchmanProfileScreen(viewModel: HambaaViewModel) {
         }
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -933,7 +933,7 @@ fun WatchmanAttendanceHistoryScreen(viewModel: HambaaViewModel) {
 
         history.forEach { ah ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.fillMaxWidth()

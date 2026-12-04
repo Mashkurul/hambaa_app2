@@ -62,7 +62,7 @@ fun SalesmanAppRoot(viewModel: HambaaViewModel) {
 @Composable
 fun SalesmanBottomNav(activeScreen: Int, onNavigate: (Int) -> Unit) {
     NavigationBar(
-        containerColor = Color.White,
+        containerColor = SurfaceCard,
         tonalElevation = 8.dp
     ) {
         NavigationBarItem(
@@ -184,7 +184,7 @@ fun SalesmanDashboardScreen(viewModel: HambaaViewModel) {
 
         // Recent Transactions Preview
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -239,7 +239,7 @@ fun SalesmanProductsScreen(viewModel: HambaaViewModel) {
 
         products.forEach { p ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.fillMaxWidth().clickable {
@@ -293,7 +293,7 @@ fun SalesmanProductDetailsScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = product.name, subtitle = "#${product.id} • ${product.category}", onBack = { viewModel.navigateTo(402) })
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -364,7 +364,7 @@ fun SalesmanNewSaleScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "New Sale POS Checkout", subtitle = "Calculate subtotal & grand total in ৳", onBack = { viewModel.navigateTo(401) })
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -484,7 +484,7 @@ fun SalesmanReceiptScreen(viewModel: HambaaViewModel) {
         verticalArrangement = Arrangement.Center
     ) {
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(20.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -557,7 +557,7 @@ fun SalesmanCustomersScreen(viewModel: HambaaViewModel) {
         ) {
             customers.forEach { c ->
                 Surface(
-                    color = Color.White,
+                    color = SurfaceCard,
                     shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(1.dp, BorderGreen),
                     modifier = Modifier.fillMaxWidth().clickable {
@@ -615,7 +615,7 @@ fun SalesmanAddCustomerScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Add New Customer", subtitle = "Register buyer to sales route", onBack = { viewModel.navigateTo(406) })
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -691,7 +691,7 @@ fun SalesmanCustomerDetailsScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Customer Details", subtitle = "#${customer.id} • ${customer.customerType}", onBack = { viewModel.navigateTo(406) })
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -745,7 +745,7 @@ fun SalesmanSalesHistoryScreen(viewModel: HambaaViewModel) {
 
         orders.forEach { o ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.fillMaxWidth().clickable {
@@ -789,7 +789,7 @@ fun SalesmanOrderDetailsScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Order Details", subtitle = "#${order.id} • ${order.date}", onBack = { viewModel.navigateTo(409) })
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -854,13 +854,13 @@ fun SalesmanDailySummaryScreen(viewModel: HambaaViewModel) {
         ) {
             Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Today's Total Revenue", fontSize = 12.sp, color = Color(0xFFC8E6C9))
-                Text("৳${String.format("%,.0f", totalToday)}", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                Text("৳${String.format("%,.0f", totalToday)}", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = SurfaceCard)
                 Text("Across ${todayCompleted.size + 4} completed transactions", fontSize = 11.sp, color = Color(0xFFE8F5E9))
             }
         }
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -901,7 +901,7 @@ fun SalesmanPendingOrdersScreen(viewModel: HambaaViewModel) {
         } else {
             pending.forEach { o ->
                 Surface(
-                    color = Color.White,
+                    color = SurfaceCard,
                     shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(1.dp, BorderGreen),
                     modifier = Modifier.fillMaxWidth()
@@ -946,7 +946,7 @@ fun SalesmanNotificationsScreen(viewModel: HambaaViewModel) {
 
         notifs.forEach { n ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, if (n.unread) PrimaryForest else BorderGreen),
                 modifier = Modifier.fillMaxWidth()
@@ -1004,7 +1004,7 @@ fun SalesmanProfileScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Salesman Profile", subtitle = "Route & sales credentials")
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -1025,7 +1025,7 @@ fun SalesmanProfileScreen(viewModel: HambaaViewModel) {
         }
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()

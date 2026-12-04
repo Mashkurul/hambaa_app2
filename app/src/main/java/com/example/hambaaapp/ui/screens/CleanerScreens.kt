@@ -59,7 +59,7 @@ fun CleanerAppRoot(viewModel: HambaaViewModel) {
 @Composable
 fun CleanerBottomNav(activeScreen: Int, onNavigate: (Int) -> Unit) {
     NavigationBar(
-        containerColor = Color.White,
+        containerColor = SurfaceCard,
         tonalElevation = 8.dp
     ) {
         NavigationBarItem(
@@ -177,7 +177,7 @@ fun CleanerDashboardScreen(viewModel: HambaaViewModel) {
 
         // Today's Schedule Preview
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -241,7 +241,7 @@ fun CleanerTasksScreen(viewModel: HambaaViewModel) {
 
         filtered.forEach { task ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.fillMaxWidth().clickable {
@@ -283,7 +283,7 @@ fun CleanerTaskDetailsScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Task Details", subtitle = "#${task.id} • ${task.area}", onBack = { viewModel.navigateTo(202) })
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -309,7 +309,7 @@ fun CleanerTaskDetailsScreen(viewModel: HambaaViewModel) {
         }
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -332,7 +332,7 @@ fun CleanerTaskDetailsScreen(viewModel: HambaaViewModel) {
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.weight(1f).height(48.dp)
             ) {
-                Text("Start Task", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("Start Task", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = SurfaceCard)
             }
 
             Button(
@@ -366,7 +366,7 @@ fun CleanerAreasScreen(viewModel: HambaaViewModel) {
 
         areas.forEach { area ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.fillMaxWidth().clickable {
@@ -420,7 +420,7 @@ fun CleanerAreaDetailsScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = area.name, subtitle = area.zoneCode, onBack = { viewModel.navigateTo(204) })
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -471,7 +471,7 @@ fun CleanerScheduleScreen(viewModel: HambaaViewModel) {
             val periodTasks = tasks.filter { it.period == period }
             if (periodTasks.isNotEmpty()) {
                 Surface(
-                    color = Color.White,
+                    color = SurfaceCard,
                     shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(1.dp, BorderGreen),
                     modifier = Modifier.fillMaxWidth()
@@ -519,7 +519,7 @@ fun CleanerReportIssueScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Report Sanitation Issue", subtitle = "Notify owner of equipment or hygiene problems", onBack = { viewModel.navigateTo(201) })
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -631,7 +631,7 @@ fun CleanerHistoryScreen(viewModel: HambaaViewModel) {
 
         history.forEach { item ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.fillMaxWidth()
@@ -669,7 +669,7 @@ fun CleanerNotificationsScreen(viewModel: HambaaViewModel) {
 
         notifs.forEach { n ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, if (n.unread) PrimaryForest else BorderGreen),
                 modifier = Modifier.fillMaxWidth()
@@ -727,7 +727,7 @@ fun CleanerProfileScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Cleaner Profile", subtitle = "Shift & role credentials")
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -748,7 +748,7 @@ fun CleanerProfileScreen(viewModel: HambaaViewModel) {
         }
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()

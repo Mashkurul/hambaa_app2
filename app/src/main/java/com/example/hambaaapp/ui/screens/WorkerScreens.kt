@@ -58,7 +58,7 @@ fun WorkerAppRoot(viewModel: HambaaViewModel) {
 @Composable
 fun WorkerBottomNav(activeScreen: Int, onNavigate: (Int) -> Unit) {
     NavigationBar(
-        containerColor = Color.White,
+        containerColor = SurfaceCard,
         tonalElevation = 8.dp
     ) {
         NavigationBarItem(
@@ -135,7 +135,7 @@ fun WorkerDashboardScreen(viewModel: HambaaViewModel) {
         // Stats Row
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.weight(1f).clickable { viewModel.navigateTo(102) }
@@ -147,7 +147,7 @@ fun WorkerDashboardScreen(viewModel: HambaaViewModel) {
                 }
             }
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.weight(1f).clickable { viewModel.navigateTo(104) }
@@ -169,7 +169,7 @@ fun WorkerDashboardScreen(viewModel: HambaaViewModel) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Today's Task Progress", fontSize = 12.sp, color = Color(0xFFC8E6C9), fontWeight = FontWeight.Bold)
-                    Text("$completedCount of ${workerTasks.size} Completed", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("$completedCount of ${workerTasks.size} Completed", fontSize = 12.sp, color = SurfaceCard, fontWeight = FontWeight.Bold)
                 }
                 LinearProgressIndicator(
                     progress = { progress },
@@ -194,7 +194,7 @@ fun WorkerDashboardScreen(viewModel: HambaaViewModel) {
 
         // Assigned Tasks Preview
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -227,7 +227,7 @@ fun WorkerDashboardScreen(viewModel: HambaaViewModel) {
 @Composable
 fun RowScope.WorkerQuickActionTile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, onClick: () -> Unit) {
     Surface(
-        color = Color.White,
+        color = SurfaceCard,
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, BorderGreen),
         modifier = Modifier.weight(1f).clickable(onClick = onClick)
@@ -267,7 +267,7 @@ fun WorkerCowListScreen(viewModel: HambaaViewModel) {
 
         workerCows.forEach { cow ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.fillMaxWidth().clickable {
@@ -321,7 +321,7 @@ fun WorkerCowDetailsScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Cow Details", subtitle = "#${cow.id} • ${cow.shedBay}", onBack = { viewModel.navigateTo(102) })
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -342,7 +342,7 @@ fun WorkerCowDetailsScreen(viewModel: HambaaViewModel) {
         }
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -410,7 +410,7 @@ fun WorkerTasksScreen(viewModel: HambaaViewModel) {
 
         filtered.forEach { task ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.fillMaxWidth()
@@ -461,7 +461,7 @@ fun WorkerFeedingScreen(viewModel: HambaaViewModel) {
 
         periods.forEach { period ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.fillMaxWidth()
@@ -510,7 +510,7 @@ fun WorkerMilkScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Record Milk Production", subtitle = "Log milking yield for assigned cows", onBack = { viewModel.navigateTo(101) })
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -595,7 +595,7 @@ fun WorkerHealthReportScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Health Observation Report", subtitle = "Submit observations for Owner / Vet review", onBack = { viewModel.navigateTo(101) })
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -649,7 +649,7 @@ fun WorkerHealthReportScreen(viewModel: HambaaViewModel) {
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) {
-                    Text("Submit Health Report", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("Submit Health Report", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = SurfaceCard)
                 }
             }
         }
@@ -675,7 +675,7 @@ fun WorkerHistoryScreen(viewModel: HambaaViewModel) {
 
         history.forEach { item ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BorderGreen),
                 modifier = Modifier.fillMaxWidth()
@@ -712,7 +712,7 @@ fun WorkerNotificationsScreen(viewModel: HambaaViewModel) {
 
         notifs.forEach { n ->
             Surface(
-                color = Color.White,
+                color = SurfaceCard,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, if (n.unread) PrimaryForest else BorderGreen),
                 modifier = Modifier.fillMaxWidth()
@@ -770,7 +770,7 @@ fun WorkerProfileScreen(viewModel: HambaaViewModel) {
         HambaaTopBar(title = "Worker Profile", subtitle = "Shift & role credentials")
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
@@ -791,7 +791,7 @@ fun WorkerProfileScreen(viewModel: HambaaViewModel) {
         }
 
         Surface(
-            color = Color.White,
+            color = SurfaceCard,
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, BorderGreen),
             modifier = Modifier.fillMaxWidth()
