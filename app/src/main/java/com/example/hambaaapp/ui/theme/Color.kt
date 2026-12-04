@@ -1,6 +1,6 @@
 package com.example.hambaaapp.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
@@ -12,30 +12,26 @@ val WarningAmber = Color(0xFFF59E0B)
 val ErrorRed = Color(0xFFE53935)
 
 // Glassy UI Design Tokens
-val GlassSurface = Color(0xB8FFFFFF) // 72% translucent white
-val GlassSurfaceDark = Color(0xB81E1E1E) // 72% translucent dark glass
-val GlassGreen = Color(0xA6E8F5E9)
-val GlassAmber = Color(0xA6FEF3C7)
-val GlassRed = Color(0xB8FFEBEE)
-val GlassHero = Color(0xD91B5E20)
-val GlassBorder = Color(0xE0FFFFFF) // 1dp specular white highlight border
-val GlassBorderDark = Color(0x33FFFFFF) // Subtle dark border
+val GlassSurface = Color(0xB8FFFFFF)
+val GlassSurfaceDark = Color(0xB81E1E1E)
+val GlassBorder = Color(0xE0FFFFFF)
+val GlassBorderDark = Color(0x33FFFFFF)
 val AmbientStart = Color(0xFFE8F3EA)
 val AmbientCenter = Color(0xFFF7F9F5)
 val AmbientEnd = Color(0xFFDCECE0)
 
-// Theme-aware dynamic glass colors
+// Theme-aware dynamic colors mapped directly to MaterialTheme.colorScheme
 val BgCream: Color
-    @Composable get() = Color.Transparent
+    @Composable get() = MaterialTheme.colorScheme.background
 
 val SurfaceCard: Color
-    @Composable get() = if (isSystemInDarkTheme()) GlassSurfaceDark else GlassSurface
+    @Composable get() = MaterialTheme.colorScheme.surface
 
 val TextCharcoal: Color
-    @Composable get() = if (isSystemInDarkTheme()) Color(0xFFF0F5F1) else Color(0xFF1A2E20)
+    @Composable get() = MaterialTheme.colorScheme.onSurface
 
 val TextMuted: Color
-    @Composable get() = if (isSystemInDarkTheme()) Color(0xFFB0C4B1) else Color(0xFF4B554E)
+    @Composable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
 
 val BorderGreen: Color
-    @Composable get() = if (isSystemInDarkTheme()) GlassBorderDark else GlassBorder
+    @Composable get() = MaterialTheme.colorScheme.outline
