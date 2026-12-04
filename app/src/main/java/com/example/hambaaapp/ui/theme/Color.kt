@@ -12,10 +12,10 @@ val WarningAmber = Color(0xFFF59E0B)
 val ErrorRed = Color(0xFFE53935)
 
 val BaseBgCream = Color(0xFFF7F9F5)
-val BaseSurfaceCard = Color(0xFFFFFFFF)
+val BaseSurfaceCard = Color(0xB8FFFFFF)
 val BaseTextCharcoal = Color(0xFF212121)
 val BaseTextMuted = Color(0xFF757575)
-val BaseBorderGreen = Color(0xFFDCE4D8)
+val BaseBorderGreen = Color(0xE0FFFFFF)
 
 // Glassy UI Design Tokens
 val GlassSurface = Color(0xB8FFFFFF)
@@ -30,12 +30,12 @@ val AmbientStart = Color(0xFFE8F3EA)
 val AmbientCenter = Color(0xFFF7F9F5)
 val AmbientEnd = Color(0xFFDCECE0)
 
-// Theme-aware dynamic colors mapped directly to MaterialTheme.colorScheme
+// Theme-aware dynamic glass colors mapped directly to MaterialTheme.colorScheme
 val BgCream: Color
     @Composable get() = MaterialTheme.colorScheme.background
 
 val SurfaceCard: Color
-    @Composable get() = MaterialTheme.colorScheme.surface
+    @Composable get() = if (MaterialTheme.colorScheme.background.red < 0.2f) GlassSurfaceDark else GlassSurface
 
 val TextCharcoal: Color
     @Composable get() = MaterialTheme.colorScheme.onSurface
@@ -44,4 +44,4 @@ val TextMuted: Color
     @Composable get() = if (MaterialTheme.colorScheme.background.red < 0.2f) Color(0xFFB0B0B0) else BaseTextMuted
 
 val BorderGreen: Color
-    @Composable get() = MaterialTheme.colorScheme.outline
+    @Composable get() = if (MaterialTheme.colorScheme.background.red < 0.2f) GlassBorderDark else GlassBorder
