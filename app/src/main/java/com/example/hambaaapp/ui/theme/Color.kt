@@ -17,6 +17,19 @@ val BaseTextCharcoal = Color(0xFF212121)
 val BaseTextMuted = Color(0xFF757575)
 val BaseBorderGreen = Color(0xFFDCE4D8)
 
+// Glassy UI Design Tokens
+val GlassSurface = Color(0xB8FFFFFF)
+val GlassSurfaceDark = Color(0xB81E1E1E)
+val GlassGreen = Color(0xA6E8F5E9)
+val GlassAmber = Color(0xA6FEF3C7)
+val GlassRed = Color(0xB8FFEBEE)
+val GlassHero = Color(0xD91B5E20)
+val GlassBorder = Color(0xE0FFFFFF)
+val GlassBorderDark = Color(0x33FFFFFF)
+val AmbientStart = Color(0xFFE8F3EA)
+val AmbientCenter = Color(0xFFF7F9F5)
+val AmbientEnd = Color(0xFFDCECE0)
+
 // Theme-aware dynamic colors mapped directly to MaterialTheme.colorScheme
 val BgCream: Color
     @Composable get() = MaterialTheme.colorScheme.background

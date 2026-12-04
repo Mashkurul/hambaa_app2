@@ -18,6 +18,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.example.hambaaapp.ui.theme.*
 import com.example.hambaaapp.data.UserRole
@@ -93,34 +94,73 @@ fun OwnerAppRoot(viewModel: HambaaViewModel) {
 }
 
 @Composable
+fun GlassCard(
+    modifier: Modifier = Modifier,
+    backgroundColor: Color = if (isSystemInDarkTheme()) GlassSurfaceDark else GlassSurface,
+    borderColor: Color = if (isSystemInDarkTheme()) GlassBorderDark else GlassBorder,
+    cornerRadius: Dp = 18.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .border(1.dp, borderColor, RoundedCornerShape(cornerRadius)),
+        shape = RoundedCornerShape(cornerRadius),
+        color = backgroundColor,
+        tonalElevation = 2.dp,
+        shadowElevation = 4.dp,
+        content = {
+            Column(modifier = Modifier.padding(16.dp), content = content)
+        }
+    )
+}
+
+@Composable
 fun HambaaAppRoot(viewModel: HambaaViewModel) {
     val activeScreen by viewModel.activeScreen.collectAsState()
     val userRole by viewModel.userRole.collectAsState()
+    val isDark = isSystemInDarkTheme()
 
     Surface(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding(),
-        color = BgCream
+        color = Color.Transparent
     ) {
-        when {
-            activeScreen == 1 -> SplashScreen(viewModel)
-            activeScreen == 2 -> LoginScreen(viewModel)
-            userRole == UserRole.SALESMAN -> SalesmanAppRoot(viewModel)
-            userRole == UserRole.WATCHMAN -> WatchmanAppRoot(viewModel)
-            userRole == UserRole.CLEANER -> CleanerAppRoot(viewModel)
-            userRole == UserRole.WORKER -> WorkerAppRoot(viewModel)
-            else -> OwnerAppRoot(viewModel)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    if (isDark) {
+                        Brush.verticalGradient(listOf(Color(0xFF0F1C11), Color(0xFF121613), Color(0xFF0D140F)))
+                    } else {
+                        Brush.verticalGradient(listOf(AmbientStart, AmbientCenter, AmbientEnd))
+                    }
+                )
+        ) {
+            when {
+                activeScreen == 1 -> SplashScreen(viewModel)
+                activeScreen == 2 -> LoginScreen(viewModel)
+                userRole == UserRole.SALESMAN -> SalesmanAppRoot(viewModel)
+                userRole == UserRole.WATCHMAN -> WatchmanAppRoot(viewModel)
+                userRole == UserRole.CLEANER -> CleanerAppRoot(viewModel)
+                userRole == UserRole.WORKER -> WorkerAppRoot(viewModel)
+                else -> OwnerAppRoot(viewModel)
+            }
         }
     }
 }
 
 @Composable
 fun HambaaBottomNav(activeScreen: Int, onNavigate: (Int) -> Unit) {
+    val isDark = isSystemInDarkTheme()
     NavigationBar(
-        containerColor = Color.White,
-        tonalElevation = 8.dp
+        containerColor = if (isDark) Color(0xCC1E1E1E) else Color(0xCCFFFFFF),
+        tonalElevation = 8.dp,
+        modifier = Modifier
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .border(1.dp, if (isDark) GlassBorderDark else GlassBorder, RoundedCornerShape(24.dp))
     ) {
         NavigationBarItem(
             selected = activeScreen == 3,
