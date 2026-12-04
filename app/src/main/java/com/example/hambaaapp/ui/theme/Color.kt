@@ -30,9 +30,9 @@ val AmbientStart = Color(0xFFE8F3EA)
 val AmbientCenter = Color(0xFFF7F9F5)
 val AmbientEnd = Color(0xFFDCECE0)
 
-// Theme-aware dynamic glass colors mapped directly to MaterialTheme.colorScheme
+// Theme-aware dynamic glass colors mapped directly to MaterialTheme.colorScheme & Transparent background for ambient gradient
 val BgCream: Color
-    @Composable get() = MaterialTheme.colorScheme.background
+    @Composable get() = Color.Transparent
 
 val SurfaceCard: Color
     @Composable get() = if (MaterialTheme.colorScheme.background.red < 0.2f) GlassSurfaceDark else GlassSurface
