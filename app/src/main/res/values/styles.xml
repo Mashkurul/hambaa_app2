@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Widget.Hambaa.GlassCard" parent="android:Widget">
+        <item name="android:background">@drawable/bg_glass_card</item>
+        <item name="android:padding">16dp</item>
+    </style>
+
+    <style name="Widget.Hambaa.GlassCard.Green" parent="Widget.Hambaa.GlassCard">
+        <item name="android:background">@drawable/bg_glass_card_green</item>
+    </style>
+
+    <style name="Widget.Hambaa.GlassCard.Amber" parent="Widget.Hambaa.GlassCard">
+        <item name="android:background">@drawable/bg_glass_card_amber</item>
+    </style>
+
+    <style name="Widget.Hambaa.GlassCard.Red" parent="Widget.Hambaa.GlassCard">
+        <item name="android:background">@drawable/bg_glass_card_red</item>
+    </style>
+
+    <style name="Widget.Hambaa.GlassButton.Primary" parent="android:Widget">
+        <item name="android:background">@drawable/bg_glass_primary_hero</item>
+        <item name="android:textColor">@color/hambaa_text_light</item>
+        <item name="android:padding">14dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <style name="Widget.Hambaa.GlassChip" parent="android:Widget">
+        <item name="android:background">@drawable/bg_glass_input</item>
+        <item name="android:textColor">@color/hambaa_text_primary</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <style name="Widget.Hambaa.GlassBottomNav" parent="android:Widget">
+        <item name="android:background">@drawable/bg_glass_bottom_nav</item>
+        <item name="android:padding">8dp</item>
+    </style>
+</resources>

@@ -1,10 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- HAMBAA Brand Palette -->
+    <color name="hambaa_primary">#1B5E20</color>
+    <color name="hambaa_primary_dark">#144718</color>
+    <color name="hambaa_secondary">#4CAF50</color>
+
+    <!-- Ambient Gradients & Backgrounds -->
+    <color name="hambaa_ambient_start">#E8F3EA</color>
+    <color name="hambaa_ambient_center">#F7F9F5</color>
+    <color name="hambaa_ambient_end">#DCECE0</color>
+
+    <!-- Glassmorphic Surface Tints -->
+    <color name="glass_card_surface">#B8FFFFFF</color>
+    <color name="glass_card_green">#A6E8F5E9</color>
+    <color name="glass_card_amber">#A6FEF3C7</color>
+    <color name="glass_card_red">#B8FFEBEE</color>
+    <color name="glass_primary_hero">#D91B5E20</color>
+    <color name="glass_input_surface">#99FFFFFF</color>
+    <color name="glass_bottom_nav">#CCFFFFFF</color>
+
+    <!-- Specular Highlights & Borders -->
+    <color name="glass_specular_border">#E0FFFFFF</color>
+    <color name="glass_tint_border">#594CAF50</color>
+    <color name="glass_input_stroke">#401B5E20</color>
+    <color name="glass_input_focused">#1B5E20</color>
+
+    <!-- Typography Text Colors -->
+    <color name="hambaa_text_primary">#1A2E20</color>
+    <color name="hambaa_text_secondary">#4B554E</color>
+    <color name="hambaa_text_light">#FFFFFF</color>
+
+    <!-- Status & Accent Colors -->
+    <color name="hambaa_warning">#F59E0B</color>
+    <color name="hambaa_error">#E53935</color>
 </resources>
