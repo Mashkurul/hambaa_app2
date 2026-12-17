@@ -33,7 +33,8 @@ fun HambaaOutlinedTextField(
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
     singleLine: Boolean = true,
-    visualTransformation: VisualTransformation = VisualTransformation.None
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    enabled: Boolean = true
 ) {
     OutlinedTextField(
         value = value,
@@ -44,6 +45,7 @@ fun HambaaOutlinedTextField(
         trailingIcon = trailingIcon,
         singleLine = singleLine,
         visualTransformation = visualTransformation,
+        enabled = enabled,
         textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp),
         shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(
@@ -301,8 +303,11 @@ fun SplashScreen(viewModel: HambaaViewModel) {
 @Composable
 fun LoginScreen(viewModel: HambaaViewModel) {
     val showPassword by viewModel.showPassword.collectAsState()
-    var usernameText by remember { mutableStateOf("owner@hambaafarm.com") }
-    var passwordText by remember { mutableStateOf("FarmOwner2026") }
+    val loginLoading by viewModel.loginLoading.collectAsState()
+    val loginError by viewModel.loginError.collectAsState()
+    
+    var usernameText by remember { mutableStateOf("watchman@hamba.com") }
+    var passwordText by remember { mutableStateOf("watchman123") }
 
     Column(
         modifier = Modifier
@@ -353,13 +358,29 @@ fun LoginScreen(viewModel: HambaaViewModel) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    if (loginError != null) {
+                        Surface(
+                            color = Color(0xFFFFEBEE),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = loginError!!,
+                                color = Color.Red,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
+
                     Column {
                         Text("Email or Username", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextCharcoal)
                         Spacer(modifier = Modifier.height(6.dp))
                         HambaaOutlinedTextField(
                             value = usernameText,
                             onValueChange = { usernameText = it },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !loginLoading
                         )
                     }
 
@@ -371,6 +392,7 @@ fun LoginScreen(viewModel: HambaaViewModel) {
                             onValueChange = { passwordText = it },
                             modifier = Modifier.fillMaxWidth(),
                             visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                            enabled = !loginLoading,
                             trailingIcon = {
                                 IconButton(onClick = { viewModel.togglePasswordVisibility() }) {
                                     Icon(
@@ -387,7 +409,7 @@ fun LoginScreen(viewModel: HambaaViewModel) {
                             Checkbox(checked = true, onCheckedChange = {}, colors = CheckboxDefaults.colors(checkedColor = PrimaryForest))
                             Text("Remember me", fontSize = 12.sp, color = TextMuted)
                         }
-                        TextButton(onClick = { viewModel.login(usernameText, passwordText) }) {
+                        TextButton(onClick = { /* Handle forgot password */ }) {
                             Text("Forgot Password?", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PrimaryForest)
                         }
                     }
@@ -396,13 +418,18 @@ fun LoginScreen(viewModel: HambaaViewModel) {
                         onClick = { viewModel.login(usernameText, passwordText) },
                         colors = ButtonDefaults.buttonColors(containerColor = PrimaryForest),
                         shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth().height(50.dp)
+                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                        enabled = !loginLoading
                     ) {
-                        Text("Login to Farm Dashboard", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        if (loginLoading) {
+                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text("Login to Farm Dashboard", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
 
                     Text(
-                        "💡 Demo Logins:\n• Owner: owner@hambaafarm.com / FarmOwner2026\n• Worker: worker / worker123\n• Cleaner: cleaner / cleaner123\n• Watchman: watchman / watchman123\n• Salesman: sales / sales123",
+                        "💡 Credentials:\n• watchman@hamba.com / watchman123",
                         fontSize = 11.sp,
                         color = TextMuted,
                         lineHeight = 16.sp
@@ -431,7 +458,7 @@ fun LoginScreen(viewModel: HambaaViewModel) {
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text("AI Shed Monitoring Active", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PrimaryForest)
-                        Text("48 cattle synced • Automated yield & health insights", fontSize = 11.sp, color = TextMuted)
+                        Text("Live sync with Appwrite Cloud", fontSize = 11.sp, color = TextMuted)
                     }
                 }
             }
@@ -748,13 +775,14 @@ fun CowListScreen(viewModel: HambaaViewModel) {
             )
 
             // Filter Chips
-            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceBetween) {
                 listOf("All", "Healthy", "Due Vaccine", "Sick").forEach { filter ->
                     FilterChip(
                         selected = cowFilter == filter,
                         onClick = { viewModel.setCowFilter(filter) },
                         label = { Text(filter, fontSize = 11.sp) }
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
                 }
             }
 
@@ -1027,12 +1055,13 @@ fun AddCowScreen(viewModel: HambaaViewModel) {
                         HambaaOutlinedTextField(value = cowBreed, onValueChange = { cowBreed = it }, modifier = Modifier.fillMaxWidth())
                     }
 
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Weight (kg)", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextCharcoal)
                             Spacer(modifier = Modifier.height(4.dp))
                             HambaaOutlinedTextField(value = cowWeight, onValueChange = { cowWeight = it }, modifier = Modifier.fillMaxWidth())
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Health Status", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextCharcoal)
                             Spacer(modifier = Modifier.height(4.dp))
@@ -1082,7 +1111,7 @@ fun MilkProductionScreen(viewModel: HambaaViewModel) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text("Today's Total Milk", fontSize = 12.sp, color = Color(0xFFC8E6C9))
                         Surface(color = Color.White.copy(alpha = 0.2f), shape = RoundedCornerShape(6.dp)) {
-                            Text("26 Nov 2026", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                            Text("26 Nov 2026", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -1194,12 +1223,13 @@ fun RecordMilkScreen(viewModel: HambaaViewModel) {
                     Column {
                         Text("Milking Shift *", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextCharcoal)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Button(
                                 onClick = { shift = "Morning" },
                                 colors = ButtonDefaults.buttonColors(containerColor = if (shift == "Morning") PrimaryForest else Color.LightGray),
                                 modifier = Modifier.weight(1f)
                             ) { Text("Morning") }
+                            Spacer(modifier = Modifier.width(8.dp))
                             Button(
                                 onClick = { shift = "Evening" },
                                 colors = ButtonDefaults.buttonColors(containerColor = if (shift == "Evening") PrimaryForest else Color.LightGray),
@@ -1364,19 +1394,21 @@ fun HealthListScreen(viewModel: HambaaViewModel) {
 
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             // 3-Column Health Overview
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Surface(color = Color.White, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, BorderGreen), modifier = Modifier.weight(1f)) {
                     Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("43", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = PrimaryForest)
                         Text("Healthy", fontSize = 10.sp, color = TextMuted)
                     }
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 Surface(color = Color(0xFFFFEBEE), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Color(0xFFFFCDD2)), modifier = Modifier.weight(1f)) {
                     Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("2", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = ErrorRed)
                         Text("Sick", fontSize = 10.sp, color = ErrorRed)
                     }
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 Surface(color = Color(0xFFFEF3C7), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Color(0xFFFDE68A)), modifier = Modifier.weight(1f)) {
                     Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("3", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = WarningAmber)
@@ -1646,7 +1678,7 @@ fun EmployeeDetailsScreen(viewModel: HambaaViewModel) {
             }
 
             // Action Buttons: Toggle Leave / Active & Delete
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Button(
                     onClick = { viewModel.toggleEmployeeStatus(emp.id) },
                     colors = ButtonDefaults.buttonColors(containerColor = if (emp.status == "Active") WarningAmber else SecondaryFresh),
@@ -1655,7 +1687,7 @@ fun EmployeeDetailsScreen(viewModel: HambaaViewModel) {
                 ) {
                     Text(if (emp.status == "Active") "Mark On Leave" else "Mark Active", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
-
+                Spacer(modifier = Modifier.width(12.dp))
                 Button(
                     onClick = { showDeleteDialog = true },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFEBEE)),
@@ -1994,12 +2026,13 @@ fun AddSaleScreen(viewModel: HambaaViewModel) {
                         Spacer(modifier = Modifier.height(4.dp))
                         HambaaOutlinedTextField(value = category, onValueChange = { category = it }, modifier = Modifier.fillMaxWidth())
                     }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Quantity", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextCharcoal)
                             Spacer(modifier = Modifier.height(4.dp))
                             HambaaOutlinedTextField(value = qtyText, onValueChange = { qtyText = it }, modifier = Modifier.fillMaxWidth())
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Unit Price (৳)", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextCharcoal)
                             Spacer(modifier = Modifier.height(4.dp))
@@ -2056,13 +2089,14 @@ fun ReportsScreen(viewModel: HambaaViewModel) {
 
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             // Filter Pills
-            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceBetween) {
                 listOf("This Week", "This Month", "Last 3 Months", "Yearly").forEach { rf ->
                     FilterChip(
                         selected = reportFilter == rf,
                         onClick = { viewModel.setReportFilter(rf) },
                         label = { Text(rf, fontSize = 11.sp) }
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
                 }
             }
 
@@ -2092,7 +2126,7 @@ fun ReportsScreen(viewModel: HambaaViewModel) {
             }
 
             // Cow Growth & Health Report Cards
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Surface(
                     color = Color.White,
                     shape = RoundedCornerShape(16.dp),
@@ -2105,6 +2139,7 @@ fun ReportsScreen(viewModel: HambaaViewModel) {
                         Text("+4 calves born • +12 kg avg weight", fontSize = 10.sp, color = TextMuted)
                     }
                 }
+                Spacer(modifier = Modifier.width(12.dp))
                 Surface(
                     color = Color.White,
                     shape = RoundedCornerShape(16.dp),
@@ -2146,7 +2181,7 @@ fun ProfileSettingsScreen(viewModel: HambaaViewModel) {
             confirmButton = {
                 TextButton(onClick = {
                     showLogoutDialog = false
-                    viewModel.navigateTo(2)
+                    viewModel.logout()
                 }) {
                     Text("Logout", color = ErrorRed, fontWeight = FontWeight.Bold)
                 }
@@ -2210,7 +2245,7 @@ fun ProfileSettingsScreen(viewModel: HambaaViewModel) {
                 Row(
                     modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Box(
                         modifier = Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(PrimaryForest),
@@ -2218,6 +2253,7 @@ fun ProfileSettingsScreen(viewModel: HambaaViewModel) {
                     ) {
                         Icon(Icons.Default.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
                     }
+                    Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(farmProfile.owner, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextCharcoal)
                         Text(farmProfile.email, fontSize = 11.sp, color = TextMuted)

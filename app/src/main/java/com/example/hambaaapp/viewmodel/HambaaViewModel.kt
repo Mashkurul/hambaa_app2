@@ -1,21 +1,139 @@
 package com.example.hambaaapp.viewmodel
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import android.util.Base64
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.hambaaapp.data.*
+import com.example.hambaaapp.utils.TokenManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import retrofit2.Response
 
-class HambaaViewModel : ViewModel() {
+class HambaaViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val _activeScreen = MutableStateFlow(1) // Start at Splash Screen (Screen 1) -> Login -> Dashboard
+    private val tokenManager = TokenManager(application)
+    private val authApi = NetworkModule.authApi
+
+    private val _activeScreen = MutableStateFlow(1)
     val activeScreen: StateFlow<Int> = _activeScreen.asStateFlow()
 
     private val _userRole = MutableStateFlow(UserRole.OWNER)
     val userRole: StateFlow<UserRole> = _userRole.asStateFlow()
 
-    // Salesman State Flows
+    private val _loginLoading = MutableStateFlow(false)
+    val loginLoading: StateFlow<Boolean> = _loginLoading.asStateFlow()
+
+    private val _loginError = MutableStateFlow<String?>(null)
+    val loginError: StateFlow<String?> = _loginError.asStateFlow()
+
+    init {
+        // Observe token changes and update NetworkModule
+        viewModelScope.launch {
+            tokenManager.token.collect { token ->
+                NetworkModule.setAuthToken(token)
+            }
+        }
+        checkAutoLogin()
+    }
+
+    private fun checkAutoLogin() {
+        viewModelScope.launch {
+            val savedToken = tokenManager.token.firstOrNull()
+            if (!savedToken.isNullOrBlank()) {
+                val role = getRoleFromToken(savedToken)
+                if (role != null) {
+                    mapRoleToState(role)
+                }
+            }
+        }
+    }
+
+    private fun getRoleFromToken(token: String): String? {
+        return try {
+            val parts = token.split(".")
+            if (parts.size < 2) return null
+            val payload = String(Base64.decode(parts[1], Base64.URL_SAFE))
+            val jsonElement = Json.parseToJsonElement(payload)
+            jsonElement.jsonObject["role"]?.jsonPrimitive?.content
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun mapRoleToState(role: String) {
+        when (role) {
+            "FARM_OWNER" -> {
+                _userRole.value = UserRole.OWNER
+                _activeScreen.value = 3
+            }
+            "SALESMAN" -> {
+                _userRole.value = UserRole.SALESMAN
+                _activeScreen.value = 401
+            }
+            "WATCHMAN" -> {
+                _userRole.value = UserRole.WATCHMAN
+                _activeScreen.value = 301
+            }
+            "CLEANER" -> {
+                _userRole.value = UserRole.CLEANER
+                _activeScreen.value = 201
+            }
+            "COW_WORKER", "WORKER" -> {
+                _userRole.value = UserRole.WORKER
+                _activeScreen.value = 101
+            }
+            else -> {
+                _userRole.value = UserRole.OWNER
+                _activeScreen.value = 3
+            }
+        }
+    }
+
+    fun login(email: String, pass: String) {
+        viewModelScope.launch {
+            _loginLoading.value = true
+            _loginError.value = null
+            try {
+                val response: Response<LoginResponse> = authApi.login(LoginRequest(email, pass))
+                if (response.isSuccessful && response.body()?.success == true) {
+                    val loginRes = response.body()!!
+                    loginRes.token?.let { tokenManager.saveToken(it) }
+                    
+                    val role = loginRes.user?.role ?: ""
+                    mapRoleToState(role)
+                } else {
+                    _loginError.value = response.body()?.message ?: "Login failed. Please check your credentials."
+                }
+            } catch (e: Exception) {
+                _loginError.value = "Network error: ${e.message}"
+            } finally {
+                _loginLoading.value = false
+            }
+        }
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            tokenManager.clearToken()
+            _userRole.value = UserRole.OWNER
+            _activeScreen.value = 2
+        }
+    }
+
+    // Navigation
+    fun navigateTo(screenId: Int) {
+        _activeScreen.value = screenId
+    }
+
+    // Salesman State Flows & Actions
     private val _salesmanProfile = MutableStateFlow(SalesmanProfile())
     val salesmanProfile: StateFlow<SalesmanProfile> = _salesmanProfile.asStateFlow()
 
@@ -68,283 +186,6 @@ class HambaaViewModel : ViewModel() {
     private val _selectedOrderId = MutableStateFlow("ORD-512")
     val selectedOrderId: StateFlow<String> = _selectedOrderId.asStateFlow()
 
-    // Watchman State Flows
-    private val _watchmanProfile = MutableStateFlow(WatchmanProfile())
-    val watchmanProfile: StateFlow<WatchmanProfile> = _watchmanProfile.asStateFlow()
-
-    private val _visitors = MutableStateFlow(
-        listOf(
-            VisitorRecord("VIS-101", "Dr. Mahmudul Karim", "+880 1817-229410", "Savar Veterinary Complex, Dhaka", "Scheduled Herd Vaccination & Checkup", "Farm Owner (Tariqul Hasan)", "Business", "Dhaka Metro-Ga 21-4890", "Nov 26, 2026", "08:45 AM", "--", "Inside", "Carrying cold-box medical kit.")
-        )
-    )
-    val visitors: StateFlow<List<VisitorRecord>> = _visitors.asStateFlow()
-
-    private val _vehicles = MutableStateFlow(
-        listOf(
-            VehicleRecord("VEH-01", "Dhaka Metro-U 14-8821", "Chilled Milk Tanker", "Mizanur Rahman", "+880 1713-402918", "Morning Bulk Milk Collection", "07:30 AM", "--", "Inside")
-        )
-    )
-    val vehicles: StateFlow<List<VehicleRecord>> = _vehicles.asStateFlow()
-
-    private val _deliveries = MutableStateFlow(
-        listOf(
-            DeliveryRecord("DEL-201", "FreshMart Dairy Logistics", "Milk Tanker Pickup", "Dhaka Metro-U 14-8821", "07:30 AM", "Morning Chilled Milk Dispatch", "At Gate / Loading")
-        )
-    )
-    val deliveries: StateFlow<List<DeliveryRecord>> = _deliveries.asStateFlow()
-
-    private val _entryExitLogs = MutableStateFlow(
-        listOf(
-            EntryExitLogItem("LOG-01", "Sazzadul Islam (VIS-103)", "Visitors", "Entry", "Nov 26, 2026", "09:25 AM", "Inside")
-        )
-    )
-    val entryExitLogs: StateFlow<List<EntryExitLogItem>> = _entryExitLogs.asStateFlow()
-
-    private val _securityIncidents = MutableStateFlow<List<SecurityIncident>>(emptyList())
-    val securityIncidents: StateFlow<List<SecurityIncident>> = _securityIncidents.asStateFlow()
-
-    private val _securityInstructions = MutableStateFlow(
-        listOf(
-            SecurityInstructionItem("INS-1", "Verify every visitor before allowing entry", "Check valid photo ID, confirm visit purpose, and call the host person.")
-        )
-    )
-    val securityInstructions: StateFlow<List<SecurityInstructionItem>> = _securityInstructions.asStateFlow()
-
-    private val _watchmanNotifications = MutableStateFlow(
-        listOf(
-            WatchmanNotification("NTF-01", "Visitor Alert", "Visitor Alert", "Doctor checked in.", "15 mins ago", true, 301)
-        )
-    )
-    val watchmanNotifications: StateFlow<List<WatchmanNotification>> = _watchmanNotifications.asStateFlow()
-
-    private val _attendanceHistory = MutableStateFlow(
-        listOf(
-            AttendanceHistoryItem("Thu, Nov 26, 2026", "05:54 AM", "Active Shift", "3h 47m (Ongoing)", "On Duty")
-        )
-    )
-    val attendanceHistory: StateFlow<List<AttendanceHistoryItem>> = _attendanceHistory.asStateFlow()
-
-    private val _selectedVisitorId = MutableStateFlow("VIS-101")
-    val selectedVisitorId: StateFlow<String> = _selectedVisitorId.asStateFlow()
-
-    // Cleaner State Flows
-    private val _cleanerProfile = MutableStateFlow(CleanerProfile())
-    val cleanerProfile: StateFlow<CleanerProfile> = _cleanerProfile.asStateFlow()
-
-    private val _cleaningTasks = MutableStateFlow(
-        listOf(
-            CleaningTask("CLN-T01", "Clean Cow Shed A", "AREA-01", "Cow Shed A", "Morning", "06:00 AM", "07:30 AM", "High", "Completed", "Remove manure.", listOf("Scrape waste"), "All bays scrubbed", true)
-        )
-    )
-    val cleaningTasks: StateFlow<List<CleaningTask>> = _cleaningTasks.asStateFlow()
-
-    private val _cleaningAreas = MutableStateFlow(
-        listOf(
-            CleaningArea("AREA-01", "Cow Shed A", "Cleaned", "Today, 07:15 AM", "Nov 26, 2026 • 07:15 AM", "ZONE-A1", "shed", "Scrape alleys twice daily.", listOf("Keep walkway dry."))
-        )
-    )
-    val cleaningAreas: StateFlow<List<CleaningArea>> = _cleaningAreas.asStateFlow()
-
-    private val _cleanerWorkHistory = MutableStateFlow(
-        listOf(
-            CleanerWorkHistoryItem("HIS-101", "Remove Waste", "Waste Disposal Area", "Today", "Nov 26, 2026", "03:45 PM", "Completed", "Transferred 4 carts.")
-        )
-    )
-    val cleanerWorkHistory: StateFlow<List<CleanerWorkHistoryItem>> = _cleanerWorkHistory.asStateFlow()
-
-    private val _cleanerNotifications = MutableStateFlow(
-        listOf(
-            CleanerNotification("NTF-01", "Owner Instruction", "Owner Instruction", "Extra disinfectant needed.", "14 mins ago", true)
-        )
-    )
-    val cleanerNotifications: StateFlow<List<CleanerNotification>> = _cleanerNotifications.asStateFlow()
-
-    private val _cleaningReports = MutableStateFlow<List<CleaningReportSubmission>>(emptyList())
-    val cleaningReports: StateFlow<List<CleaningReportSubmission>> = _cleaningReports.asStateFlow()
-
-    private val _selectedCleanerTaskId = MutableStateFlow("CLN-T04")
-    val selectedCleanerTaskId: StateFlow<String> = _selectedCleanerTaskId.asStateFlow()
-
-    private val _selectedCleanerAreaId = MutableStateFlow("AREA-01")
-    val selectedCleanerAreaId: StateFlow<String> = _selectedCleanerAreaId.asStateFlow()
-
-    // Worker State Flows
-    private val _workerProfile = MutableStateFlow(WorkerProfile())
-    val workerProfile: StateFlow<WorkerProfile> = _workerProfile.asStateFlow()
-
-    private val _workerCows = MutableStateFlow(
-        listOf(
-            WorkerCow("C-101", "Rani", "Holstein Friesian", "3 Yrs", "545 kg", "Healthy", "Bay 1", 24.5, 13.5, 11.0, "Napier", "Top milker", "#1B5E20", emptyList())
-        )
-    )
-    val workerCows: StateFlow<List<WorkerCow>> = _workerCows.asStateFlow()
-
-    private val _workerTasks = MutableStateFlow(
-        listOf(WorkerTask("TSK-01", "Morning Feeding", "6:00 AM", "Shed A", "Completed", "Feed cows", emptyList(), "Note"))
-    )
-    val workerTasks: StateFlow<List<WorkerTask>> = _workerTasks.asStateFlow()
-
-    private val _feedingPeriods = MutableStateFlow(
-        listOf(FeedingSchedulePeriod("Morning", "06:00 AM", listOf(FeedingScheduleItem("FS-1", "Group A", "Napier", "185 kg", "06:00 AM", "Completed"))))
-    )
-    val feedingPeriods: StateFlow<List<FeedingSchedulePeriod>> = _feedingPeriods.asStateFlow()
-
-    private val _workHistory = MutableStateFlow(
-        listOf(WorkHistoryItem("WH-01", "Feeding", "Napier Served", "Group A", "Today", "01:35 PM", "Completed"))
-    )
-    val workHistory: StateFlow<List<WorkHistoryItem>> = _workHistory.asStateFlow()
-
-    private val _workerNotifications = MutableStateFlow(
-        listOf(WorkerNotification("NTF-1", "Owner Message", "Message", "Great job!", "12 mins ago", true))
-    )
-    val workerNotifications: StateFlow<List<WorkerNotification>> = _workerNotifications.asStateFlow()
-
-    private val _healthReports = MutableStateFlow<List<HealthRecord>>(emptyList())
-    val healthReports: StateFlow<List<HealthRecord>> = _healthReports.asStateFlow()
-
-    private val _workerHealthSubmissions = MutableStateFlow<List<HealthReportSubmission>>(emptyList())
-    val workerHealthSubmissions: StateFlow<List<HealthReportSubmission>> = _workerHealthSubmissions.asStateFlow()
-
-    private val _selectedWorkerCowId = MutableStateFlow("C-101")
-    val selectedWorkerCowId: StateFlow<String> = _selectedWorkerCowId.asStateFlow()
-
-    private val _selectedWorkerTaskId = MutableStateFlow("TSK-04")
-    val selectedWorkerTaskId: StateFlow<String> = _selectedWorkerTaskId.asStateFlow()
-
-    // Owner State Flows
-    private val _selectedCowId = MutableStateFlow("HB-101")
-    val selectedCowId: StateFlow<String> = _selectedCowId.asStateFlow()
-
-    private val _selectedEmployeeId = MutableStateFlow("EMP-01")
-    val selectedEmployeeId: StateFlow<String> = _selectedEmployeeId.asStateFlow()
-
-    private val _emptyState = MutableStateFlow(false)
-    val emptyState: StateFlow<Boolean> = _emptyState.asStateFlow()
-
-    private val _showPassword = MutableStateFlow(false)
-    val showPassword: StateFlow<Boolean> = _showPassword.asStateFlow()
-
-    private val _isDarkTheme = MutableStateFlow(false)
-    val isDarkTheme: StateFlow<Boolean> = _isDarkTheme.asStateFlow()
-
-    private val _reportFilter = MutableStateFlow("This Month")
-    val reportFilter: StateFlow<String> = _reportFilter.asStateFlow()
-
-    private val _cowFilter = MutableStateFlow("All")
-    val cowFilter: StateFlow<String> = _cowFilter.asStateFlow()
-
-    private val _cowSearch = MutableStateFlow("")
-    val cowSearch: StateFlow<String> = _cowSearch.asStateFlow()
-
-    private val _settings = MutableStateFlow(
-        mapOf("healthAlerts" to true, "lowFeedAlerts" to true, "dailyMilkSummary" to true, "highContrast" to false)
-    )
-    val settings: StateFlow<Map<String, Boolean>> = _settings.asStateFlow()
-
-    private val _farmProfile = MutableStateFlow(FarmProfile())
-    val farmProfile: StateFlow<FarmProfile> = _farmProfile.asStateFlow()
-
-    private val _cows = MutableStateFlow(
-        listOf(Cow("HB-101", "Rani", "Holstein Friesian", "3 Yrs", "Female", "540 kg", "14 Jul 2023", "Healthy", 24.5, 13.5, 11.0, "#1B5E20", "spot", "Up to date", "18 Jan 2027", emptyList()))
-    )
-    val cows: StateFlow<List<Cow>> = _cows.asStateFlow()
-
-    private val _milkLogs = MutableStateFlow(
-        listOf(MilkLog("ML-901", "HB-101", "Rani", "26 Nov 2026", "Morning", 13.5, "Clean parlor"))
-    )
-    val milkLogs: StateFlow<List<MilkLog>> = _milkLogs.asStateFlow()
-
-    private val _feedInventory = MutableStateFlow(
-        listOf(FeedItem("Green Napier Grass", "Green Fodder", "2,400 kg", 85, "Optimal", "340 kg/day"))
-    )
-    val feedInventory: StateFlow<List<FeedItem>> = _feedInventory.asStateFlow()
-
-    private val _feedingSchedule = MutableStateFlow(
-        listOf(FeedingSchedule("06:00 AM", "Morning Ration", "Silage", true))
-    )
-    val feedingSchedule: StateFlow<List<FeedingSchedule>> = _feedingSchedule.asStateFlow()
-
-    private val _healthRecords = MutableStateFlow(
-        listOf(
-            HealthRecord("HR-301", "HB-102", "Gauri", "Mild Fever", "Sick", "Temp", "Mastitis", "Infusion", "Ceftiofur", "Dr. Karim", "26 Nov 2026", "28 Nov 2026")
-        )
-    )
-    val healthRecords: StateFlow<List<HealthRecord>> = _healthRecords.asStateFlow()
-
-    private val _employees = MutableStateFlow(
-        listOf(Employee("EMP-01", "Abdul Kader", "Herdsman", "+880 1712", "Active", "12 Mar 2022", "৳480 / mo", "05:00 AM", "98%"))
-    )
-    val employees: StateFlow<List<Employee>> = _employees.asStateFlow()
-
-    private val _expenses = MutableStateFlow(
-        listOf(Expense("EX-401", "Feed Bulk", "Food", 1640.0, "24 Nov 2026", "Ration"))
-    )
-    val expenses: StateFlow<List<Expense>> = _expenses.asStateFlow()
-
-    private val _sales = MutableStateFlow(
-        listOf(Sale("SL-701", "Raw Milk", "Milk Sales", "380 L", "৳1.30", 494.0, "26 Nov 2026", "FreshMart"))
-    )
-    val sales: StateFlow<List<Sale>> = _sales.asStateFlow()
-
-    // Navigation & Mutator Actions
-    fun navigateTo(screenId: Int) {
-        _activeScreen.value = screenId
-    }
-
-    fun login(emailOrUsername: String, pass: String): Boolean {
-        val clean = emailOrUsername.trim().lowercase()
-        if (clean.contains("sales") || clean == "sales@hamba.com" || clean == "salesman" || pass == "sales123") {
-            _userRole.value = UserRole.SALESMAN
-            _activeScreen.value = 401 // Salesman Dashboard
-            return true
-        } else if (clean.contains("watchman") || clean == "watchman@hamba.com" || pass == "watchman123") {
-            _userRole.value = UserRole.WATCHMAN
-            _activeScreen.value = 301 // Watchman Dashboard
-            return true
-        } else if (clean.contains("cleaner") || clean == "cleaner@hamba.com" || pass == "cleaner123") {
-            _userRole.value = UserRole.CLEANER
-            _activeScreen.value = 201 // Cleaner Dashboard
-            return true
-        } else if (clean.contains("worker") || clean == "worker@hamba.com" || pass == "worker123") {
-            _userRole.value = UserRole.WORKER
-            _activeScreen.value = 101 // Worker Dashboard
-            return true
-        } else if (clean.contains("owner") || clean == "owner@hambaafarm.com" || pass == "FarmOwner2026") {
-            _userRole.value = UserRole.OWNER
-            _activeScreen.value = 3 // Owner Dashboard
-            return true
-        }
-        if (pass == "sales123") {
-            _userRole.value = UserRole.SALESMAN
-            _activeScreen.value = 401
-            return true
-        }
-        if (pass == "watchman123") {
-            _userRole.value = UserRole.WATCHMAN
-            _activeScreen.value = 301
-            return true
-        }
-        if (pass == "cleaner123") {
-            _userRole.value = UserRole.CLEANER
-            _activeScreen.value = 201
-            return true
-        }
-        if (pass == "worker123") {
-            _userRole.value = UserRole.WORKER
-            _activeScreen.value = 101
-            return true
-        }
-        _userRole.value = UserRole.OWNER
-        _activeScreen.value = 3
-        return true
-    }
-
-    fun logout() {
-        _userRole.value = UserRole.OWNER
-        _activeScreen.value = 2 // Login Screen
-    }
-
-    // Salesman Actions
     fun setSelectedProductId(productId: String) {
         _selectedProductId.value = productId
     }
@@ -421,7 +262,65 @@ class HambaaViewModel : ViewModel() {
         }
     }
 
-    // Watchman Actions
+    // Watchman State Flows & Actions
+    private val _watchmanProfile = MutableStateFlow(WatchmanProfile())
+    val watchmanProfile: StateFlow<WatchmanProfile> = _watchmanProfile.asStateFlow()
+
+    private val _visitors = MutableStateFlow(
+        listOf(
+            VisitorRecord("VIS-101", "Dr. Mahmudul Karim", "+880 1817-229410", "Savar Veterinary Complex, Dhaka", "Scheduled Herd Vaccination & Checkup", "Farm Owner (Tariqul Hasan)", "Business", "Dhaka Metro-Ga 21-4890", "Nov 26, 2026", "08:45 AM", "--", "Inside", "Carrying cold-box medical kit.")
+        )
+    )
+    val visitors: StateFlow<List<VisitorRecord>> = _visitors.asStateFlow()
+
+    private val _vehicles = MutableStateFlow(
+        listOf(
+            VehicleRecord("VEH-01", "Dhaka Metro-U 14-8821", "Chilled Milk Tanker", "Mizanur Rahman", "+880 1713-402918", "Morning Bulk Milk Collection", "07:30 AM", "--", "Inside")
+        )
+    )
+    val vehicles: StateFlow<List<VehicleRecord>> = _vehicles.asStateFlow()
+
+    private val _deliveries = MutableStateFlow(
+        listOf(
+            DeliveryRecord("DEL-201", "FreshMart Dairy Logistics", "Milk Tanker Pickup", "Dhaka Metro-U 14-8821", "07:30 AM", "Morning Chilled Milk Dispatch", "At Gate / Loading")
+        )
+    )
+    val deliveries: StateFlow<List<DeliveryRecord>> = _deliveries.asStateFlow()
+
+    private val _entryExitLogs = MutableStateFlow(
+        listOf(
+            EntryExitLogItem("LOG-01", "Sazzadul Islam (VIS-103)", "Visitors", "Entry", "Nov 26, 2026", "09:25 AM", "Inside")
+        )
+    )
+    val entryExitLogs: StateFlow<List<EntryExitLogItem>> = _entryExitLogs.asStateFlow()
+
+    private val _securityIncidents = MutableStateFlow<List<SecurityIncident>>(emptyList())
+    val securityIncidents: StateFlow<List<SecurityIncident>> = _securityIncidents.asStateFlow()
+
+    private val _securityInstructions = MutableStateFlow(
+        listOf(
+            SecurityInstructionItem("INS-1", "Verify every visitor before allowing entry", "Check valid photo ID, confirm visit purpose, and call the host person.")
+        )
+    )
+    val securityInstructions: StateFlow<List<SecurityInstructionItem>> = _securityInstructions.asStateFlow()
+
+    private val _watchmanNotifications = MutableStateFlow(
+        listOf(
+            WatchmanNotification("NTF-01", "Visitor Alert", "Visitor Alert", "Doctor checked in.", "15 mins ago", true, 301)
+        )
+    )
+    val watchmanNotifications: StateFlow<List<WatchmanNotification>> = _watchmanNotifications.asStateFlow()
+
+    private val _attendanceHistory = MutableStateFlow(
+        listOf(
+            AttendanceHistoryItem("Thu, Nov 26, 2026", "05:54 AM", "Active Shift", "3h 47m (Ongoing)", "On Duty")
+        )
+    )
+    val attendanceHistory: StateFlow<List<AttendanceHistoryItem>> = _attendanceHistory.asStateFlow()
+
+    private val _selectedVisitorId = MutableStateFlow("VIS-101")
+    val selectedVisitorId: StateFlow<String> = _selectedVisitorId.asStateFlow()
+
     fun setSelectedVisitorId(visitorId: String) {
         _selectedVisitorId.value = visitorId
     }
@@ -497,7 +396,47 @@ class HambaaViewModel : ViewModel() {
         _securityIncidents.update { listOf(inc) + it }
     }
 
-    // Cleaner Actions
+    // Cleaner State Flows & Actions
+    private val _cleanerProfile = MutableStateFlow(CleanerProfile())
+    val cleanerProfile: StateFlow<CleanerProfile> = _cleanerProfile.asStateFlow()
+
+    private val _cleaningTasks = MutableStateFlow(
+        listOf(
+            CleaningTask("CLN-T01", "Clean Cow Shed A", "AREA-01", "Cow Shed A", "Morning", "06:00 AM", "07:30 AM", "High", "Completed", "Remove manure.", listOf("Scrape waste"), "All bays scrubbed", true)
+        )
+    )
+    val cleaningTasks: StateFlow<List<CleaningTask>> = _cleaningTasks.asStateFlow()
+
+    private val _cleaningAreas = MutableStateFlow(
+        listOf(
+            CleaningArea("AREA-01", "Cow Shed A", "Cleaned", "Today, 07:15 AM", "Nov 26, 2026 • 07:15 AM", "ZONE-A1", "shed", "Scrape alleys twice daily.", listOf("Keep walkway dry."))
+        )
+    )
+    val cleaningAreas: StateFlow<List<CleaningArea>> = _cleaningAreas.asStateFlow()
+
+    private val _cleanerWorkHistory = MutableStateFlow(
+        listOf(
+            CleanerWorkHistoryItem("HIS-101", "Remove Waste", "Waste Disposal Area", "Today", "Nov 26, 2026", "03:45 PM", "Completed", "Transferred 4 carts.")
+        )
+    )
+    val cleanerWorkHistory: StateFlow<List<CleanerWorkHistoryItem>> = _cleanerWorkHistory.asStateFlow()
+
+    private val _cleanerNotifications = MutableStateFlow(
+        listOf(
+            CleanerNotification("NTF-01", "Owner Instruction", "Owner Instruction", "Extra disinfectant needed.", "14 mins ago", true)
+        )
+    )
+    val cleanerNotifications: StateFlow<List<CleanerNotification>> = _cleanerNotifications.asStateFlow()
+
+    private val _cleaningReports = MutableStateFlow<List<CleaningReportSubmission>>(emptyList())
+    val cleaningReports: StateFlow<List<CleaningReportSubmission>> = _cleaningReports.asStateFlow()
+
+    private val _selectedCleanerTaskId = MutableStateFlow("CLN-T04")
+    val selectedCleanerTaskId: StateFlow<String> = _selectedCleanerTaskId.asStateFlow()
+
+    private val _selectedCleanerAreaId = MutableStateFlow("AREA-01")
+    val selectedCleanerAreaId: StateFlow<String> = _selectedCleanerAreaId.asStateFlow()
+
     fun setSelectedCleanerTaskId(taskId: String) {
         _selectedCleanerTaskId.value = taskId
     }
@@ -539,7 +478,49 @@ class HambaaViewModel : ViewModel() {
         _cleaningReports.update { listOf(report) + it }
     }
 
-    // Worker Actions
+    // Worker State Flows & Actions
+    private val _workerProfile = MutableStateFlow(WorkerProfile())
+    val workerProfile: StateFlow<WorkerProfile> = _workerProfile.asStateFlow()
+
+    private val _workerCows = MutableStateFlow(
+        listOf(
+            WorkerCow("C-101", "Rani", "Holstein Friesian", "3 Yrs", "545 kg", "Healthy", "Bay 1", 24.5, 13.5, 11.0, "Napier", "Top milker", "#1B5E20", emptyList())
+        )
+    )
+    val workerCows: StateFlow<List<WorkerCow>> = _workerCows.asStateFlow()
+
+    private val _workerTasks = MutableStateFlow(
+        listOf(WorkerTask("TSK-01", "Morning Feeding", "6:00 AM", "Shed A", "Completed", "Feed cows", emptyList(), "Note"))
+    )
+    val workerTasks: StateFlow<List<WorkerTask>> = _workerTasks.asStateFlow()
+
+    private val _feedingPeriods = MutableStateFlow(
+        listOf(FeedingSchedulePeriod("Morning", "06:00 AM", listOf(FeedingScheduleItem("FS-1", "Group A", "Napier", "185 kg", "06:00 AM", "Completed"))))
+    )
+    val feedingPeriods: StateFlow<List<FeedingSchedulePeriod>> = _feedingPeriods.asStateFlow()
+
+    private val _workHistory = MutableStateFlow(
+        listOf(WorkHistoryItem("WH-01", "Feeding", "Napier Served", "Group A", "Today", "01:35 PM", "Completed"))
+    )
+    val workHistory: StateFlow<List<WorkHistoryItem>> = _workHistory.asStateFlow()
+
+    private val _workerNotifications = MutableStateFlow(
+        listOf(WorkerNotification("NTF-1", "Owner Message", "Message", "Great job!", "12 mins ago", true))
+    )
+    val workerNotifications: StateFlow<List<WorkerNotification>> = _workerNotifications.asStateFlow()
+
+    private val _healthReports = MutableStateFlow<List<HealthRecord>>(emptyList())
+    val healthReports: StateFlow<List<HealthRecord>> = _healthReports.asStateFlow()
+
+    private val _workerHealthSubmissions = MutableStateFlow<List<HealthReportSubmission>>(emptyList())
+    val workerHealthSubmissions: StateFlow<List<HealthReportSubmission>> = _workerHealthSubmissions.asStateFlow()
+
+    private val _selectedWorkerCowId = MutableStateFlow("C-101")
+    val selectedWorkerCowId: StateFlow<String> = _selectedWorkerCowId.asStateFlow()
+
+    private val _selectedWorkerTaskId = MutableStateFlow("TSK-04")
+    val selectedWorkerTaskId: StateFlow<String> = _selectedWorkerTaskId.asStateFlow()
+
     fun setSelectedWorkerCow(cowId: String) {
         _selectedWorkerCowId.value = cowId
     }
@@ -615,7 +596,81 @@ class HambaaViewModel : ViewModel() {
         _workHistory.update { listOf(historyItem) + it }
     }
 
-    // Owner Actions
+    // Owner State Flows & Actions
+    private val _selectedCowId = MutableStateFlow("HB-101")
+    val selectedCowId: StateFlow<String> = _selectedCowId.asStateFlow()
+
+    private val _selectedEmployeeId = MutableStateFlow("EMP-01")
+    val selectedEmployeeId: StateFlow<String> = _selectedEmployeeId.asStateFlow()
+
+    private val _emptyState = MutableStateFlow(false)
+    val emptyState: StateFlow<Boolean> = _emptyState.asStateFlow()
+
+    private val _showPassword = MutableStateFlow(false)
+    val showPassword: StateFlow<Boolean> = _showPassword.asStateFlow()
+
+    private val _isDarkTheme = MutableStateFlow(false)
+    val isDarkTheme: StateFlow<Boolean> = _isDarkTheme.asStateFlow()
+
+    private val _reportFilter = MutableStateFlow("This Month")
+    val reportFilter: StateFlow<String> = _reportFilter.asStateFlow()
+
+    private val _cowFilter = MutableStateFlow("All")
+    val cowFilter: StateFlow<String> = _cowFilter.asStateFlow()
+
+    private val _cowSearch = MutableStateFlow("")
+    val cowSearch: StateFlow<String> = _cowSearch.asStateFlow()
+
+    private val _settings = MutableStateFlow(
+        mapOf("healthAlerts" to true, "lowFeedAlerts" to true, "dailyMilkSummary" to true, "highContrast" to false)
+    )
+    val settings: StateFlow<Map<String, Boolean>> = _settings.asStateFlow()
+
+    private val _farmProfile = MutableStateFlow(FarmProfile())
+    val farmProfile: StateFlow<FarmProfile> = _farmProfile.asStateFlow()
+
+    private val _cows = MutableStateFlow(
+        listOf(Cow("HB-101", "Rani", "Holstein Friesian", "3 Yrs", "Female", "540 kg", "14 Jul 2023", "Healthy", 24.5, 13.5, 11.0, "#1B5E20", "spot", "Up to date", "18 Jan 2027", emptyList()))
+    )
+    val cows: StateFlow<List<Cow>> = _cows.asStateFlow()
+
+    private val _milkLogs = MutableStateFlow(
+        listOf(MilkLog("ML-901", "HB-101", "Rani", "26 Nov 2026", "Morning", 13.5, "Clean parlor"))
+    )
+    val milkLogs: StateFlow<List<MilkLog>> = _milkLogs.asStateFlow()
+
+    private val _feedInventory = MutableStateFlow(
+        listOf(FeedItem("Green Napier Grass", "Green Fodder", "2,400 kg", 85, "Optimal", "340 kg/day"))
+    )
+    val feedInventory: StateFlow<List<FeedItem>> = _feedInventory.asStateFlow()
+
+    private val _feedingSchedule = MutableStateFlow(
+        listOf(FeedingSchedule("06:00 AM", "Morning Ration", "Silage", true))
+    )
+    val feedingSchedule: StateFlow<List<FeedingSchedule>> = _feedingSchedule.asStateFlow()
+
+    private val _healthRecords = MutableStateFlow(
+        listOf(
+            HealthRecord("HR-301", "HB-102", "Gauri", "Mild Fever", "Sick", "Temp", "Mastitis", "Infusion", "Ceftiofur", "Dr. Karim", "26 Nov 2026", "28 Nov 2026")
+        )
+    )
+    val healthRecords: StateFlow<List<HealthRecord>> = _healthRecords.asStateFlow()
+
+    private val _employees = MutableStateFlow(
+        listOf(Employee("EMP-01", "Abdul Kader", "Herdsman", "+880 1712", "Active", "12 Mar 2022", "৳480 / mo", "05:00 AM", "98%"))
+    )
+    val employees: StateFlow<List<Employee>> = _employees.asStateFlow()
+
+    private val _expenses = MutableStateFlow(
+        listOf(Expense("EX-401", "Feed Bulk", "Food", 1640.0, "24 Nov 2026", "Ration"))
+    )
+    val expenses: StateFlow<List<Expense>> = _expenses.asStateFlow()
+
+    private val _sales = MutableStateFlow(
+        listOf(Sale("SL-701", "Raw Milk", "Milk Sales", "380 L", "৳1.30", 494.0, "26 Nov 2026", "FreshMart"))
+    )
+    val sales: StateFlow<List<Sale>> = _sales.asStateFlow()
+
     fun setSelectedCow(cowId: String) {
         _selectedCowId.value = cowId
     }
