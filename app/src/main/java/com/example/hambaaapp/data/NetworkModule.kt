@@ -46,4 +46,14 @@ object NetworkModule {
         .build()
 
     val authApi: AuthApi = retrofit.create(AuthApi::class.java)
+    val dashboardApi: DashboardApi = retrofit.create(DashboardApi::class.java)
+    val cowsApi: CowsApi = retrofit.create(CowsApi::class.java)
+    val milkApi: MilkApi = retrofit.create(MilkApi::class.java)
+    val feedsApi: FeedsApi = retrofit.create(FeedsApi::class.java)
+    val feedingApi: FeedingApi = retrofit.create(FeedingApi::class.java)
+    val healthApi: HealthApi = retrofit.create(HealthApi::class.java)
+    val cleaningApi: CleaningApi = retrofit.create(CleaningApi::class.java)
+    val watchmanApi: WatchmanApi = retrofit.create(WatchmanApi::class.java)
+    val salesApi: SalesApi = retrofit.create(SalesApi::class.java)
+    val employeesApi: EmployeesApi = retrofit.create(EmployeesApi::class.java)
 }

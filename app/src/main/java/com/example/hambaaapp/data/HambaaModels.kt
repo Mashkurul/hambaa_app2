@@ -104,3 +104,10 @@ data class Sale(
     val date: String,
     val customer: String
 )
+
+data class OwnerDashboardStats(
+    val totalCows: Int = 44,
+    val todayMilk: Double = 368.0,
+    val activeEmployees: Int = 12,
+    val monthlyExpenses: Double = 3290.0
+)

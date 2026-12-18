@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import retrofit2.Response
@@ -21,6 +23,20 @@ class HambaaViewModel(application: Application) : AndroidViewModel(application) 
 
     private val tokenManager = TokenManager(application)
     private val authApi = NetworkModule.authApi
+    private val dashboardApi = NetworkModule.dashboardApi
+    private val cowsApi = NetworkModule.cowsApi
+    private val milkApi = NetworkModule.milkApi
+    private val feedsApi = NetworkModule.feedsApi
+    private val feedingApi = NetworkModule.feedingApi
+    private val healthApi = NetworkModule.healthApi
+    private val cleaningApi = NetworkModule.cleaningApi
+    private val watchmanApi = NetworkModule.watchmanApi
+    private val salesApi = NetworkModule.salesApi
+    private val employeesApi = NetworkModule.employeesApi
+    private val json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+    }
 
     private val _activeScreen = MutableStateFlow(1)
     val activeScreen: StateFlow<Int> = _activeScreen.asStateFlow()
@@ -48,9 +64,34 @@ class HambaaViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val savedToken = tokenManager.token.firstOrNull()
             if (!savedToken.isNullOrBlank()) {
+                NetworkModule.setAuthToken(savedToken)
+                try {
+                    val meRes = authApi.getMe()
+                    if (meRes.isSuccessful && meRes.body() != null) {
+                        val body = meRes.body()!!
+                        val userObj: UserData? = try {
+                            val userElement = body["user"]
+                            if (userElement != null) {
+                                json.decodeFromJsonElement(UserData.serializer(), userElement)
+                            } else null
+                        } catch (e: Exception) {
+                            null
+                        }
+                        val role = userObj?.role ?: getRoleFromToken(savedToken)
+                        if (role != null) {
+                            mapRoleToState(role)
+                            refreshBackendData()
+                            return@launch
+                        }
+                    }
+                } catch (e: Exception) {
+                    // Fallback to token parsing
+                }
+
                 val role = getRoleFromToken(savedToken)
                 if (role != null) {
                     mapRoleToState(role)
+                    refreshBackendData()
                 }
             }
         }
@@ -97,6 +138,290 @@ class HambaaViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun refreshBackendData() {
+        viewModelScope.launch {
+            try {
+                try {
+                    authApi.getMe()
+                } catch (e: Exception) {}
+
+                // 0. Dashboard Stats
+                try {
+                    val dashRes = dashboardApi.getOwnerDashboard()
+                    if (dashRes.isSuccessful && dashRes.body() != null) {
+                        val root = dashRes.body()!!
+                        val dashboardObj = root["dashboard"] as? kotlinx.serialization.json.JsonObject
+                        val overview = dashboardObj?.get("overview") as? kotlinx.serialization.json.JsonObject
+                        val milkTodayObj = dashboardObj?.get("milkToday") as? kotlinx.serialization.json.JsonObject
+                        val salesMonthObj = dashboardObj?.get("salesThisMonth") as? kotlinx.serialization.json.JsonObject
+
+                        val cowsCount = overview?.get("totalCows")?.jsonPrimitive?.content?.toIntOrNull() ?: (44 + _cows.value.size)
+                        val milkToday = milkTodayObj?.get("totalLiters")?.jsonPrimitive?.content?.toDoubleOrNull() ?: (368.0 + _milkLogs.value.sumOf { it.liters })
+                        val employeesCount = overview?.get("activeEmployees")?.jsonPrimitive?.content?.toIntOrNull() ?: _employees.value.size
+                        val expensesVal = salesMonthObj?.get("totalSales")?.jsonPrimitive?.content?.toDoubleOrNull() ?: _expenses.value.sumOf { it.amount }
+
+                        _ownerDashboardStats.value = OwnerDashboardStats(
+                            totalCows = cowsCount,
+                            todayMilk = milkToday,
+                            activeEmployees = employeesCount,
+                            monthlyExpenses = expensesVal
+                        )
+                    }
+                } catch (e: Exception) {}
+
+                // 1. Cows
+                val cowsRes = cowsApi.getCows()
+                if (cowsRes.isSuccessful && cowsRes.body() != null) {
+                    val root = cowsRes.body()!!
+                    val arrayElement = root["cows"] ?: root["data"] ?: root["results"]
+                    if (arrayElement is kotlinx.serialization.json.JsonArray) {
+                        val parsedCows = mutableListOf<Cow>()
+                        for (el in arrayElement) {
+                            try {
+                                val obj = el.jsonObject
+                                val id = obj["_id"]?.jsonPrimitive?.content ?: obj["id"]?.jsonPrimitive?.content ?: "HB-${(100..999).random()}"
+                                val name = obj["name"]?.jsonPrimitive?.content ?: "Cow"
+                                val breed = obj["breed"]?.jsonPrimitive?.content ?: "Holstein"
+                                val status = obj["status"]?.jsonPrimitive?.content ?: "Healthy"
+                                val weight = obj["weightKg"]?.jsonPrimitive?.content?.let { "$it kg" } ?: "500 kg"
+                                val dob = obj["dateOfBirth"]?.jsonPrimitive?.content ?: "01 Jan 2023"
+                                parsedCows.add(
+                                    Cow(
+                                        id = id,
+                                        name = name,
+                                        breed = breed,
+                                        age = "2 Yrs",
+                                        gender = obj["gender"]?.jsonPrimitive?.content ?: "FEMALE",
+                                        weight = weight,
+                                        dob = dob,
+                                        status = status,
+                                        dailyMilk = 20.0,
+                                        morningMilk = 10.0,
+                                        eveningMilk = 10.0,
+                                        color = obj["color"]?.jsonPrimitive?.content ?: "Black/White",
+                                        spotPattern = "Standard",
+                                        vaccine = "Up to date",
+                                        nextVaccine = "Next month",
+                                        history = emptyList()
+                                    )
+                                )
+                            } catch (e: Exception) {}
+                        }
+                        if (parsedCows.isNotEmpty()) {
+                            _cows.value = parsedCows
+                            _workerCows.value = parsedCows.map { c ->
+                                WorkerCow(
+                                    id = c.id,
+                                    name = c.name,
+                                    breed = c.breed,
+                                    age = c.age,
+                                    weight = c.weight,
+                                    status = c.status,
+                                    shedBay = "Bay 1",
+                                    todayMilk = c.dailyMilk,
+                                    morningMilk = c.morningMilk,
+                                    eveningMilk = c.eveningMilk,
+                                    feedingNote = "Regular feed",
+                                    ownerNote = "Healthy",
+                                    coatColor = c.color,
+                                    careActivity = emptyList()
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 2. Milk Records
+                val milkRes = milkApi.getMilkRecords()
+                if (milkRes.isSuccessful && milkRes.body() != null) {
+                    val root = milkRes.body()!!
+                    val arrayElement = root["records"] ?: root["milk"] ?: root["data"]
+                    if (arrayElement is kotlinx.serialization.json.JsonArray) {
+                        val parsedMilk = arrayElement.mapNotNull { el ->
+                            try {
+                                val obj = el.jsonObject
+                                MilkLog(
+                                    id = obj["_id"]?.jsonPrimitive?.content ?: "ML-${(100..999).random()}",
+                                    cowId = obj["cowId"]?.jsonPrimitive?.content ?: "HB-101",
+                                    cowName = obj["cowName"]?.jsonPrimitive?.content ?: "Cow",
+                                    date = obj["date"]?.jsonPrimitive?.content ?: "Today",
+                                    shift = obj["session"]?.jsonPrimitive?.content ?: "Morning",
+                                    liters = obj["quantityLiters"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: 10.0,
+                                    notes = obj["notes"]?.jsonPrimitive?.content ?: ""
+                                )
+                            } catch (e: Exception) { null }
+                        }
+                        if (parsedMilk.isNotEmpty()) {
+                            _milkLogs.value = parsedMilk
+                        }
+                    }
+                }
+
+                // 3. Feeds
+                val feedsRes = feedsApi.getFeeds()
+                if (feedsRes.isSuccessful && feedsRes.body() != null) {
+                    val root = feedsRes.body()!!
+                    val arrayElement = root["feeds"] ?: root["data"]
+                    if (arrayElement is kotlinx.serialization.json.JsonArray) {
+                        val parsedFeeds = arrayElement.mapNotNull { el ->
+                            try {
+                                val obj = el.jsonObject
+                                FeedItem(
+                                    name = obj["name"]?.jsonPrimitive?.content ?: "Feed",
+                                    category = obj["category"]?.jsonPrimitive?.content ?: "ROUGHAGE",
+                                    stock = "${obj["stockQuantity"]?.jsonPrimitive?.content ?: "100"} kg",
+                                    percent = 80,
+                                    status = "Optimal",
+                                    dailyUse = "50 kg/day"
+                                )
+                            } catch (e: Exception) { null }
+                        }
+                        if (parsedFeeds.isNotEmpty()) {
+                            _feedInventory.value = parsedFeeds
+                        }
+                    }
+                }
+
+                // 4. Employees
+                val empRes = employeesApi.getEmployees()
+                if (empRes.isSuccessful && empRes.body() != null) {
+                    val root = empRes.body()!!
+                    val arrayElement = root["employees"] ?: root["data"]
+                    if (arrayElement is kotlinx.serialization.json.JsonArray) {
+                        val parsedEmps = arrayElement.mapNotNull { el ->
+                            try {
+                                val obj = el.jsonObject
+                                Employee(
+                                    id = obj["_id"]?.jsonPrimitive?.content ?: "EMP-${(10..99).random()}",
+                                    name = obj["name"]?.jsonPrimitive?.content ?: "Employee",
+                                    role = obj["role"]?.jsonPrimitive?.content ?: "Worker",
+                                    phone = obj["phone"]?.jsonPrimitive?.content ?: "+880 1700",
+                                    status = if (obj["isActive"]?.jsonPrimitive?.content?.toBoolean() == true) "Active" else "On Leave",
+                                    joined = "Today",
+                                    salary = "৳500 / mo",
+                                    shift = "Morning",
+                                    tasksDone = "100%"
+                                )
+                            } catch (e: Exception) { null }
+                        }
+                        if (parsedEmps.isNotEmpty()) {
+                            _employees.value = parsedEmps
+                        }
+                    }
+                }
+
+                // 5. Sales
+                val salesRes = salesApi.getSales()
+                if (salesRes.isSuccessful && salesRes.body() != null) {
+                    val root = salesRes.body()!!
+                    val arrayElement = root["sales"] ?: root["data"]
+                    if (arrayElement is kotlinx.serialization.json.JsonArray) {
+                        val parsedSales = arrayElement.mapNotNull { el ->
+                            try {
+                                val obj = el.jsonObject
+                                Sale(
+                                    id = obj["_id"]?.jsonPrimitive?.content ?: "SL-${(100..999).random()}",
+                                    product = obj["productName"]?.jsonPrimitive?.content ?: "Milk",
+                                    category = "Milk Sales",
+                                    qty = "10 L",
+                                    unitPrice = "৳90",
+                                    total = obj["totalAmount"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: 900.0,
+                                    date = "Today",
+                                    customer = obj["customerName"]?.jsonPrimitive?.content ?: "Customer"
+                                )
+                            } catch (e: Exception) { null }
+                        }
+                        if (parsedSales.isNotEmpty()) {
+                            _sales.value = parsedSales
+                        }
+                    }
+                }
+
+                // 6. Cleaning Tasks & Live Updates
+                val cleaningRes = cleaningApi.getCleaningTasks()
+                if (cleaningRes.isSuccessful && cleaningRes.body() != null) {
+                    val root = cleaningRes.body()!!
+                    val arrayElement = root["tasks"] ?: root["data"]
+                    if (arrayElement is kotlinx.serialization.json.JsonArray) {
+                        val parsedTasks = mutableListOf<CleaningTask>()
+                        for (el in arrayElement) {
+                            try {
+                                val obj = el.jsonObject
+                                val assignedToElem = obj["assignedTo"]
+                                val areaIdVal = when (assignedToElem) {
+                                    is kotlinx.serialization.json.JsonObject -> assignedToElem["_id"]?.jsonPrimitive?.content ?: assignedToElem["id"]?.jsonPrimitive?.content ?: ""
+                                    else -> assignedToElem?.jsonPrimitive?.content ?: ""
+                                }
+                                parsedTasks.add(
+                                    CleaningTask(
+                                        id = obj["_id"]?.jsonPrimitive?.content ?: "CLN-${(10..99).random()}",
+                                        title = obj["title"]?.jsonPrimitive?.content ?: "Task",
+                                        areaId = areaIdVal,
+                                        area = obj["area"]?.jsonPrimitive?.content ?: "COW_SHED",
+                                        period = "Morning",
+                                        scheduledTime = "06:00 AM",
+                                        deadline = "05:00 PM",
+                                        priority = obj["priority"]?.jsonPrimitive?.content ?: "MEDIUM",
+                                        status = obj["status"]?.jsonPrimitive?.content ?: "PENDING",
+                                        desc = obj["description"]?.jsonPrimitive?.content ?: "",
+                                        instructions = emptyList(),
+                                        notes = obj["notes"]?.jsonPrimitive?.content ?: "",
+                                        photoAttached = false
+                                    )
+                                )
+                            } catch (e: Exception) {}
+                        }
+                        if (parsedTasks.isNotEmpty()) {
+                            _cleaningTasks.value = parsedTasks
+                        }
+                    }
+                }
+
+                // 7. Health Records & Issues
+                try {
+                    val healthRecordsRes = healthApi.getHealthRecords()
+                    if (healthRecordsRes.isSuccessful && healthRecordsRes.body() != null) {
+                        val root = healthRecordsRes.body()!!
+                        val arrayElement = root["records"] ?: root["data"]
+                        if (arrayElement is kotlinx.serialization.json.JsonArray) {
+                            val parsedHealth = mutableListOf<HealthRecord>()
+                            for (el in arrayElement) {
+                                try {
+                                    val obj = el.jsonObject
+                                    val cowObj = obj["cow"] as? kotlinx.serialization.json.JsonObject
+                                    val cowName = cowObj?.get("name")?.jsonPrimitive?.content ?: obj["cowName"]?.jsonPrimitive?.content ?: "Cow"
+                                    val cowId = cowObj?.get("tagId")?.jsonPrimitive?.content ?: obj["cowId"]?.jsonPrimitive?.content ?: "HB-101"
+                                    parsedHealth.add(
+                                        HealthRecord(
+                                            id = obj["_id"]?.jsonPrimitive?.content ?: "HR-${(300..399).random()}",
+                                            cowId = cowId,
+                                            cowName = cowName,
+                                            condition = obj["diagnosis"]?.jsonPrimitive?.content ?: obj["type"]?.jsonPrimitive?.content ?: "General Checkup",
+                                            severity = obj["cowStatus"]?.jsonPrimitive?.content ?: "Healthy",
+                                            symptoms = obj["notes"]?.jsonPrimitive?.content ?: "",
+                                            diagnosis = obj["diagnosis"]?.jsonPrimitive?.content ?: "",
+                                            treatment = obj["treatment"]?.jsonPrimitive?.content ?: "",
+                                            medication = obj["medication"]?.jsonPrimitive?.content ?: "",
+                                            vet = obj["veterinarian"]?.jsonPrimitive?.content ?: "Dr. Karim",
+                                            date = obj["recordDate"]?.jsonPrimitive?.content ?: "Today",
+                                            nextCheckup = obj["nextFollowUp"]?.jsonPrimitive?.content ?: "Next month"
+                                        )
+                                    )
+                                } catch (e: Exception) {}
+                            }
+                            if (parsedHealth.isNotEmpty()) {
+                                _healthRecords.value = parsedHealth
+                            }
+                        }
+                    }
+                } catch (e: Exception) {}
+
+            } catch (e: Exception) {
+                // Ignore network errors in background refresh
+            }
+        }
+    }
+
     fun login(email: String, pass: String) {
         viewModelScope.launch {
             _loginLoading.value = true
@@ -109,6 +434,7 @@ class HambaaViewModel(application: Application) : AndroidViewModel(application) 
                     
                     val role = loginRes.user?.role ?: ""
                     mapRoleToState(role)
+                    refreshBackendData()
                 } else {
                     _loginError.value = response.body()?.message ?: "Login failed. Please check your credentials."
                 }
@@ -326,14 +652,44 @@ class HambaaViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun checkInAttendance() {
-        _watchmanProfile.update { it.copy(attendanceStatus = "On Duty", checkInTime = "05:54 AM") }
+        viewModelScope.launch {
+            try {
+                val res = watchmanApi.checkIn()
+                if (res.isSuccessful) {
+                    _watchmanProfile.update { it.copy(attendanceStatus = "On Duty", checkInTime = "05:54 AM") }
+                    refreshBackendData()
+                }
+            } catch (e: Exception) {}
+        }
     }
 
     fun checkOutAttendance() {
-        _watchmanProfile.update { it.copy(attendanceStatus = "Completed Shift", checkOutTime = "06:00 PM") }
+        viewModelScope.launch {
+            try {
+                val body = JsonObject(mapOf("notes" to JsonPrimitive("Shift completed")))
+                val res = watchmanApi.checkOut(body)
+                if (res.isSuccessful) {
+                    _watchmanProfile.update { it.copy(attendanceStatus = "Completed Shift", checkOutTime = "06:00 PM") }
+                    refreshBackendData()
+                }
+            } catch (e: Exception) {}
+        }
     }
 
     fun registerVisitor(name: String, phone: String, address: String, purpose: String, personToMeet: String, visitorType: String, vehicleInfo: String) {
+        viewModelScope.launch {
+            try {
+                val body = JsonObject(mapOf(
+                    "visitorName" to JsonPrimitive(name),
+                    "phone" to JsonPrimitive(phone),
+                    "purpose" to JsonPrimitive(purpose),
+                    "personToVisit" to JsonPrimitive(personToMeet),
+                    "notes" to JsonPrimitive("Address: $address, Type: $visitorType, Vehicle: $vehicleInfo")
+                ))
+                watchmanApi.createVisitor(body)
+                refreshBackendData()
+            } catch (e: Exception) {}
+        }
         val v = VisitorRecord(
             id = "VIS-" + (106..999).random(),
             name = name,
@@ -363,6 +719,12 @@ class HambaaViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun recordVisitorExit(visitorId: String) {
+        viewModelScope.launch {
+            try {
+                watchmanApi.exitVisitor(visitorId)
+                refreshBackendData()
+            } catch (e: Exception) {}
+        }
         _visitors.update { list ->
             list.map { v ->
                 if (v.id == visitorId) v.copy(status = "Exited", exitTime = "Just now") else v
@@ -384,6 +746,19 @@ class HambaaViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun submitSecurityIncident(category: String, location: String, description: String, priority: String) {
+        viewModelScope.launch {
+            try {
+                val body = JsonObject(mapOf(
+                    "incidentType" to JsonPrimitive(category.uppercase().replace(" ", "_")),
+                    "severity" to JsonPrimitive(priority.uppercase()),
+                    "location" to JsonPrimitive(location),
+                    "description" to JsonPrimitive(description),
+                    "occurredAt" to JsonPrimitive("2026-11-26")
+                ))
+                watchmanApi.createIncident(body)
+                refreshBackendData()
+            } catch (e: Exception) {}
+        }
         val inc = SecurityIncident(
             id = "INC-" + (100..999).random(),
             category = category,
@@ -395,6 +770,10 @@ class HambaaViewModel(application: Application) : AndroidViewModel(application) 
         )
         _securityIncidents.update { listOf(inc) + it }
     }
+
+    // Owner Dashboard Stats
+    private val _ownerDashboardStats = MutableStateFlow(OwnerDashboardStats())
+    val ownerDashboardStats: StateFlow<OwnerDashboardStats> = _ownerDashboardStats.asStateFlow()
 
     // Cleaner State Flows & Actions
     private val _cleanerProfile = MutableStateFlow(CleanerProfile())
@@ -715,10 +1094,37 @@ class HambaaViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun addCow(id: String, name: String, breed: String, weight: String, status: String, gender: String) {
+    fun addCow(id: String, name: String, breed: String, weight: String, status: String, gender: String, assignedWorker: String = "") {
         val trimmedId = id.ifBlank { "HB-${(105..999).random()}" }.trim()
         if (_cows.value.any { it.id.equals(trimmedId, ignoreCase = true) }) {
             return
+        }
+        viewModelScope.launch {
+            try {
+                val map = mutableMapOf<String, kotlinx.serialization.json.JsonElement>(
+                    "tagId" to JsonPrimitive(trimmedId),
+                    "name" to JsonPrimitive(name.ifBlank { "Kajol" }),
+                    "breed" to JsonPrimitive(breed),
+                    "gender" to JsonPrimitive(gender.uppercase()),
+                    "weightKg" to JsonPrimitive(weight.toDoubleOrNull() ?: 450.0),
+                    "status" to JsonPrimitive(status.uppercase()),
+                    "dateOfBirth" to JsonPrimitive("2023-01-15"),
+                    "color" to JsonPrimitive("Black and White")
+                )
+                if (assignedWorker.isNotBlank()) {
+                    map["assignedWorker"] = JsonPrimitive(assignedWorker)
+                }
+                val body = JsonObject(map)
+                val response = cowsApi.createCow(body)
+                if (response.isSuccessful) {
+                    refreshBackendData()
+                } else {
+                    val err = response.errorBody()?.string()
+                    android.util.Log.e("HambaaViewModel", "Add cow failed: ${response.code()} - $err")
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("HambaaViewModel", "Exception adding cow", e)
+            }
         }
         val newCow = Cow(
             id = trimmedId,
@@ -749,17 +1155,44 @@ class HambaaViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun recordMilk(cowId: String, shift: String, liters: Double, notes: String) {
-        val cow = _cows.value.find { it.id == cowId } ?: _cows.value.first()
+        val cow = _cows.value.find { it.id == cowId } ?: _cows.value.firstOrNull()
+        val cowName = cow?.name ?: "Cow"
+        val trimmedCowId = cow?.id ?: cowId
+
         val log = MilkLog(
             id = "ML-" + (905..999).random(),
-            cowId = cow.id,
-            cowName = cow.name,
+            cowId = trimmedCowId,
+            cowName = cowName,
             date = "26 Nov 2026",
             shift = shift,
             liters = liters,
             notes = notes.ifBlank { "Recorded via mobile" }
         )
         _milkLogs.update { listOf(log) + it }
+        _ownerDashboardStats.update { stats ->
+            stats.copy(todayMilk = stats.todayMilk + liters)
+        }
+
+        viewModelScope.launch {
+            try {
+                val body = JsonObject(mapOf(
+                    "cowId" to JsonPrimitive(trimmedCowId),
+                    "date" to JsonPrimitive("2026-11-26"),
+                    "session" to JsonPrimitive(shift.uppercase()),
+                    "quantityLiters" to JsonPrimitive(liters),
+                    "notes" to JsonPrimitive(notes)
+                ))
+                val res = milkApi.createMilkRecord(body)
+                if (res.isSuccessful) {
+                    refreshBackendData()
+                } else {
+                    val err = res.errorBody()?.string()
+                    android.util.Log.e("HambaaViewModel", "Record milk failed: ${res.code()} - $err")
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("HambaaViewModel", "Exception recording milk", e)
+            }
+        }
         navigateTo(7)
     }
 
@@ -793,11 +1226,14 @@ class HambaaViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun addHealthRecord(cowId: String, condition: String, symptoms: String, diagnosis: String, treatment: String, medication: String, vet: String) {
-        val cow = _cows.value.find { it.id == cowId } ?: _cows.value.first()
+        val cow = _cows.value.find { it.id == cowId } ?: _cows.value.firstOrNull()
+        val cowName = cow?.name ?: "Cow"
+        val trimmedCowId = cow?.id ?: cowId
+
         val hr = HealthRecord(
             id = "HR-" + (304..399).random(),
-            cowId = cow.id,
-            cowName = cow.name,
+            cowId = trimmedCowId,
+            cowName = cowName,
             condition = condition,
             severity = "Healthy",
             symptoms = symptoms,
@@ -809,7 +1245,67 @@ class HambaaViewModel(application: Application) : AndroidViewModel(application) 
             nextCheckup = "26 Feb 2027"
         )
         _healthRecords.update { listOf(hr) + it }
+
+        viewModelScope.launch {
+            try {
+                val body = JsonObject(mapOf(
+                    "cowId" to JsonPrimitive(trimmedCowId),
+                    "type" to JsonPrimitive("TREATMENT"),
+                    "recordDate" to JsonPrimitive("2026-11-26"),
+                    "diagnosis" to JsonPrimitive(diagnosis.ifBlank { condition }),
+                    "treatment" to JsonPrimitive(treatment),
+                    "medication" to JsonPrimitive(medication),
+                    "dosage" to JsonPrimitive("10ml"),
+                    "veterinarian" to JsonPrimitive(vet),
+                    "nextFollowUp" to JsonPrimitive("2026-11-27"),
+                    "notes" to JsonPrimitive(symptoms),
+                    "cowStatus" to JsonPrimitive("HEALTHY")
+                ))
+                val res = healthApi.createHealthRecord(body)
+                if (res.isSuccessful) {
+                    refreshBackendData()
+                }
+            } catch (e: Exception) {}
+        }
         navigateTo(10)
+    }
+
+    fun assignTaskToEmployee(employeeId: String, title: String, description: String, priority: String, employeeRole: String = "CLEANER") {
+        val newTask = CleaningTask(
+            id = "CLN-" + (100..999).random(),
+            title = title.ifBlank { "Farm Task" },
+            areaId = employeeId,
+            area = "COW_SHED",
+            period = "Morning",
+            scheduledTime = "06:00 AM",
+            deadline = "05:00 PM",
+            priority = priority.uppercase(),
+            status = "PENDING",
+            desc = description.ifBlank { "Assigned by Farm Owner" },
+            instructions = emptyList(),
+            notes = "",
+            photoAttached = false
+        )
+        _cleaningTasks.update { listOf(newTask) + it }
+
+        viewModelScope.launch {
+            try {
+                if (employeeRole.equals("CLEANER", ignoreCase = true)) {
+                    val body = JsonObject(mapOf(
+                        "title" to JsonPrimitive(title.ifBlank { "Farm Task" }),
+                        "description" to JsonPrimitive(description.ifBlank { "Assigned by Farm Owner" }),
+                        "area" to JsonPrimitive("COW_SHED"),
+                        "assignedTo" to JsonPrimitive(employeeId),
+                        "scheduledDate" to JsonPrimitive("2026-11-26"),
+                        "dueDate" to JsonPrimitive("2026-11-27"),
+                        "priority" to JsonPrimitive(priority.uppercase())
+                    ))
+                    cleaningApi.createCleaningTask(body)
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("HambaaViewModel", "Exception creating task", e)
+            }
+        }
     }
 
     fun addEmployee(name: String, role: String, phone: String, salary: String, shift: String) {

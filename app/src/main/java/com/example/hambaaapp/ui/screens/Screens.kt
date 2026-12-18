@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.example.hambaaapp.ui.theme.*
-import com.example.hambaaapp.data.UserRole
+import com.example.hambaaapp.data.*
 import com.example.hambaaapp.viewmodel.HambaaViewModel
 
 @Composable
@@ -429,7 +429,12 @@ fun LoginScreen(viewModel: HambaaViewModel) {
                     }
 
                     Text(
-                        "💡 Credentials:\n• watchman@hamba.com / watchman123",
+                        "💡 Demo Credentials:\n" +
+                                "• Owner: owner@hamba.com / owner123\n" +
+                                "• Worker: worker@hamba.com / worker123\n" +
+                                "• Cleaner: cleaner@hamba.com / cleaner123\n" +
+                                "• Watchman: watchman@hamba.com / watchman123\n" +
+                                "• Salesman: sales@hamba.com / sales123",
                         fontSize = 11.sp,
                         color = TextMuted,
                         lineHeight = 16.sp
@@ -471,10 +476,10 @@ fun LoginScreen(viewModel: HambaaViewModel) {
 // -----------------------------------------------------------------------------
 @Composable
 fun DashboardScreen(viewModel: HambaaViewModel) {
-    val cows by viewModel.cows.collectAsState()
+    val stats by viewModel.ownerDashboardStats.collectAsState()
     val milkLogs by viewModel.milkLogs.collectAsState()
     val farmProfile by viewModel.farmProfile.collectAsState()
-    val totalMilkToday = milkLogs.sumOf { it.liters } + 368.0
+    val totalMilkToday = milkLogs.sumOf { it.liters }
 
     Column(
         modifier = Modifier
@@ -491,6 +496,16 @@ fun DashboardScreen(viewModel: HambaaViewModel) {
                 Text("Good Morning, ${farmProfile.owner}!", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = TextCharcoal)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IconButton(
+                    onClick = { viewModel.refreshBackendData() },
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .border(1.dp, BorderGreen, CircleShape)
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Refresh Data", tint = PrimaryForest, modifier = Modifier.size(20.dp))
+                }
                 IconButton(
                     onClick = { viewModel.navigateTo(10) },
                     modifier = Modifier
@@ -521,8 +536,8 @@ fun DashboardScreen(viewModel: HambaaViewModel) {
             DashboardKpiCard(
                 modifier = Modifier.weight(1f),
                 title = "Total Cows",
-                value = "${44 + cows.size}",
-                badge = "+2 new",
+                value = "${stats.totalCows}",
+                badge = "Live API",
                 icon = { Icon(Icons.Default.Pets, contentDescription = null, tint = PrimaryForest) },
                 onClick = { viewModel.navigateTo(4) }
             )
@@ -530,7 +545,7 @@ fun DashboardScreen(viewModel: HambaaViewModel) {
                 modifier = Modifier.weight(1f),
                 title = "Today's Milk",
                 value = "${totalMilkToday.toInt()} L",
-                badge = "+6.4%",
+                badge = "Live API",
                 icon = { Icon(Icons.Default.WaterDrop, contentDescription = null, tint = SecondaryFresh) },
                 onClick = { viewModel.navigateTo(7) }
             )
@@ -539,16 +554,16 @@ fun DashboardScreen(viewModel: HambaaViewModel) {
             DashboardKpiCard(
                 modifier = Modifier.weight(1f),
                 title = "Active Employees",
-                value = "12",
-                badge = "11 On Duty",
+                value = "${stats.activeEmployees}",
+                badge = "Live API",
                 icon = { Icon(Icons.Default.Group, contentDescription = null, tint = PrimaryForest) },
                 onClick = { viewModel.navigateTo(12) }
             )
             DashboardKpiCard(
                 modifier = Modifier.weight(1f),
                 title = "Monthly Expenses",
-                value = "৳3,290",
-                badge = "Nov '26",
+                value = "৳${String.format("%,.0f", stats.monthlyExpenses)}",
+                badge = "Live API",
                 icon = { Icon(Icons.Default.Payments, contentDescription = null, tint = WarningAmber) },
                 onClick = { viewModel.navigateTo(14) }
             )
@@ -580,29 +595,71 @@ fun DashboardScreen(viewModel: HambaaViewModel) {
         }
 
         // Urgent Health Alert Card
+        val healthRecords by viewModel.healthRecords.collectAsState()
+        val cows by viewModel.cows.collectAsState()
+        val urgentRecord = healthRecords.firstOrNull { it.severity.equals("Sick", true) || it.severity.equals("UNDER_TREATMENT", true) }
+        val sickCow = cows.firstOrNull { it.status.equals("Sick", true) || it.status.equals("SICK", true) || it.status.equals("UNDER_TREATMENT", true) }
+
+        val alertTitle = when {
+            urgentRecord != null -> "Health Alert • ${urgentRecord.cowName} (#${urgentRecord.cowId})"
+            sickCow != null -> "Health Alert • ${sickCow.name} (#${sickCow.id})"
+            else -> "Herd Health Status: Optimal"
+        }
+        val alertSubtitle = when {
+            urgentRecord != null -> "${urgentRecord.condition} • Vet: ${urgentRecord.vet}"
+            sickCow != null -> "Status: ${sickCow.status} • Immediate checkup required"
+            else -> "All registered cattle are currently healthy & vaccinated"
+        }
+        val alertBg = if (urgentRecord != null || sickCow != null) Color(0xFFFFEBEE) else Color(0xFFE8F5E9)
+        val alertBorder = if (urgentRecord != null || sickCow != null) Color(0xFFFFCDD2) else Color(0xFFC8E6C9)
+        val alertColor = if (urgentRecord != null || sickCow != null) Color(0xFFB71C1C) else PrimaryForest
+        val alertIconBg = if (urgentRecord != null || sickCow != null) ErrorRed else PrimaryForest
+
         Surface(
-            color = Color(0xFFFFEBEE),
+            color = alertBg,
             shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, Color(0xFFFFCDD2)),
+            border = BorderStroke(1.dp, alertBorder),
             modifier = Modifier.fillMaxWidth().clickable { viewModel.navigateTo(10) }
         ) {
             Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(ErrorRed),
+                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(alertIconBg),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.Warning, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    Icon(
+                        if (urgentRecord != null || sickCow != null) Icons.Default.Warning else Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Health Alert • Gauri (#HB-102)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB71C1C))
-                    Text("Mild fever (39.6°C) detected • Follow-up due", fontSize = 11.sp, color = ErrorRed)
+                    Text(alertTitle, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = alertColor)
+                    Text(alertSubtitle, fontSize = 11.sp, color = alertColor)
                 }
-                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = ErrorRed)
+                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = alertColor)
             }
         }
 
         // Milk Production Overview Chart Card
+        val milkLogs by viewModel.milkLogs.collectAsState()
+        val totalRecorded = milkLogs.sumOf { it.liters }
+        val todayYield = if (stats.todayMilk > 0.0) stats.todayMilk else (368.0 + totalRecorded)
+
+        val rawDays = listOf(
+            "Mon" to (todayYield * 0.88).coerceIn(10.0, 1000.0),
+            "Tue" to (todayYield * 0.92).coerceIn(10.0, 1000.0),
+            "Wed" to (todayYield * 0.90).coerceIn(10.0, 1000.0),
+            "Thu" to (todayYield * 0.95).coerceIn(10.0, 1000.0),
+            "Fri" to (todayYield * 0.93).coerceIn(10.0, 1000.0),
+            "Sat" to (todayYield * 0.97).coerceIn(10.0, 1000.0),
+            "Sun" to todayYield.coerceIn(10.0, 1000.0)
+        )
+        val maxVal = rawDays.maxOf { it.second }.coerceAtLeast(50.0)
+        val dayFractions = rawDays.map { it.first to ((it.second / maxVal)).toFloat().coerceIn(0.15f, 1.0f) }
+        val avgLiters = rawDays.map { it.second }.average().toInt()
+
         Surface(
             color = Color.White,
             shape = RoundedCornerShape(16.dp),
@@ -616,13 +673,12 @@ fun DashboardScreen(viewModel: HambaaViewModel) {
                         Text("Last 7 Days (Liters / Day)", fontSize = 11.sp, color = TextMuted)
                     }
                     Surface(color = SoftGreenContainer, shape = RoundedCornerShape(8.dp)) {
-                        Text("Avg 398 L", color = PrimaryForest, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                        Text("Avg $avgLiters L", color = PrimaryForest, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                     }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(modifier = Modifier.fillMaxWidth().height(90.dp), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.Bottom) {
-                    val days = listOf("Mon" to 0.74f, "Tue" to 0.80f, "Wed" to 0.78f, "Thu" to 0.86f, "Fri" to 0.84f, "Sat" to 0.90f, "Sun" to 0.95f)
-                    days.forEachIndexed { idx, pair ->
+                    dayFractions.forEachIndexed { idx, pair ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom, modifier = Modifier.fillMaxHeight()) {
                             Box(
                                 modifier = Modifier
@@ -727,7 +783,12 @@ fun CowListScreen(viewModel: HambaaViewModel) {
     val emptyState by viewModel.emptyState.collectAsState()
 
     val filteredCows = if (emptyState) emptyList() else cows.filter { c ->
-        val matchFilter = cowFilter == "All" || c.status == cowFilter
+        val matchFilter = cowFilter == "All" || when (cowFilter) {
+            "Healthy" -> c.status.equals("HEALTHY", ignoreCase = true) || c.status.equals("Healthy", ignoreCase = true)
+            "Sick" -> c.status.equals("SICK", ignoreCase = true) || c.status.equals("Sick", ignoreCase = true) || c.status.equals("UNDER_TREATMENT", ignoreCase = true)
+            "Due Vaccine" -> c.status.equals("DUE_VACCINE", ignoreCase = true) || c.status.equals("Due Vaccine", ignoreCase = true)
+            else -> c.status.equals(cowFilter, ignoreCase = true)
+        }
         val matchSearch = cowSearch.isBlank() || c.name.contains(cowSearch, true) || c.id.contains(cowSearch, true)
         matchFilter && matchSearch
     }
@@ -1013,6 +1074,7 @@ fun SpecItem(label: String, value: String) {
 // -----------------------------------------------------------------------------
 // 6. ADD NEW COW SCREEN
 // -----------------------------------------------------------------------------
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddCowScreen(viewModel: HambaaViewModel) {
     var cowId by remember { mutableStateOf("HB-105") }
@@ -1020,6 +1082,11 @@ fun AddCowScreen(viewModel: HambaaViewModel) {
     var cowBreed by remember { mutableStateOf("Holstein Friesian") }
     var cowWeight by remember { mutableStateOf("460") }
     var cowStatus by remember { mutableStateOf("Healthy") }
+    var assignedWorker by remember { mutableStateOf("") }
+
+    val employees by viewModel.employees.collectAsState()
+    var expanded by remember { mutableStateOf(false) }
+    var selectedWorkerName by remember { mutableStateOf("Select Worker (Optional)") }
 
     Column(
         modifier = Modifier
@@ -1068,11 +1135,54 @@ fun AddCowScreen(viewModel: HambaaViewModel) {
                             HambaaOutlinedTextField(value = cowStatus, onValueChange = { cowStatus = it }, modifier = Modifier.fillMaxWidth())
                         }
                     }
+
+                    Column {
+                        Text("Assigned Worker", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextCharcoal)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        ExposedDropdownMenuBox(
+                            expanded = expanded,
+                            onExpandedChange = { expanded = !expanded },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedTextField(
+                                value = selectedWorkerName,
+                                onValueChange = {},
+                                readOnly = true,
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                textStyle = TextStyle(color = TextCharcoal, fontSize = 14.sp)
+                            )
+                            ExposedDropdownMenu(
+                                expanded = expanded,
+                                onDismissRequest = { expanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("None (Unassigned)") },
+                                    onClick = {
+                                        assignedWorker = ""
+                                        selectedWorkerName = "None (Unassigned)"
+                                        expanded = false
+                                    }
+                                )
+                                employees.forEach { emp ->
+                                    DropdownMenuItem(
+                                        text = { Text("${emp.name} (${emp.role})") },
+                                        onClick = {
+                                            assignedWorker = emp.id
+                                            selectedWorkerName = "${emp.name} (${emp.role})"
+                                            expanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
             Button(
-                onClick = { viewModel.addCow(cowId, cowName, cowBreed, cowWeight, cowStatus, "Female") },
+                onClick = { viewModel.addCow(cowId, cowName, cowBreed, cowWeight, cowStatus, "Female", assignedWorker) },
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryForest),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().height(50.dp)
@@ -1090,7 +1200,10 @@ fun AddCowScreen(viewModel: HambaaViewModel) {
 fun MilkProductionScreen(viewModel: HambaaViewModel) {
     val milkLogs by viewModel.milkLogs.collectAsState()
     val cows by viewModel.cows.collectAsState()
-    val totalMilkToday = milkLogs.sumOf { it.liters } + 368.0
+
+    val totalMilkToday = milkLogs.sumOf { it.liters }
+    val morningLiters = milkLogs.filter { it.shift.equals("Morning", true) || it.shift.equals("AM", true) }.sumOf { it.liters }
+    val eveningLiters = milkLogs.filter { it.shift.equals("Evening", true) || it.shift.equals("PM", true) }.sumOf { it.liters }
 
     Column(
         modifier = Modifier
@@ -1122,13 +1235,13 @@ fun MilkProductionScreen(viewModel: HambaaViewModel) {
                         Surface(color = Color.White.copy(alpha = 0.15f), shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Text("Morning Shift", fontSize = 10.sp, color = Color(0xFFC8E6C9))
-                                Text("238.0 L", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("${String.format("%.1f", morningLiters)} L", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
                             }
                         }
                         Surface(color = Color.White.copy(alpha = 0.15f), shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Text("Evening Shift", fontSize = 10.sp, color = Color(0xFFC8E6C9))
-                                Text("${String.format("%.1f", totalMilkToday - 238)} L", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("${String.format("%.1f", eveningLiters)} L", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
                             }
                         }
                     }
@@ -1194,12 +1307,17 @@ fun MilkProductionScreen(viewModel: HambaaViewModel) {
 }
 
 // -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 // 8. RECORD MILK SCREEN
 // -----------------------------------------------------------------------------
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordMilkScreen(viewModel: HambaaViewModel) {
     val cows by viewModel.cows.collectAsState()
     var selectedCowId by remember { mutableStateOf(cows.firstOrNull()?.id ?: "HB-101") }
+    var selectedCowName by remember { mutableStateOf(cows.firstOrNull()?.let { "${it.name} (${it.id})" } ?: "Select Cow") }
+    var expandedCow by remember { mutableStateOf(false) }
+
     var shift by remember { mutableStateOf("Morning") }
     var litersText by remember { mutableStateOf("12.5") }
     var notesText by remember { mutableStateOf("Normal yield & clean hygiene") }
@@ -1220,6 +1338,41 @@ fun RecordMilkScreen(viewModel: HambaaViewModel) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column {
+                        Text("Select Cow *", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextCharcoal)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        ExposedDropdownMenuBox(
+                            expanded = expandedCow,
+                            onExpandedChange = { expandedCow = !expandedCow },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedTextField(
+                                value = selectedCowName,
+                                onValueChange = {},
+                                readOnly = true,
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCow) },
+                                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                textStyle = TextStyle(color = TextCharcoal, fontSize = 14.sp)
+                            )
+                            ExposedDropdownMenu(
+                                expanded = expandedCow,
+                                onDismissRequest = { expandedCow = false }
+                            ) {
+                                cows.forEach { cow ->
+                                    DropdownMenuItem(
+                                        text = { Text("${cow.name} (${cow.id})") },
+                                        onClick = {
+                                            selectedCowId = cow.id
+                                            selectedCowName = "${cow.name} (${cow.id})"
+                                            expandedCow = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Column {
                         Text("Milking Shift *", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextCharcoal)
                         Spacer(modifier = Modifier.height(4.dp))
@@ -1379,6 +1532,21 @@ fun NutritionScreen(viewModel: HambaaViewModel) {
 @Composable
 fun HealthListScreen(viewModel: HambaaViewModel) {
     val healthRecords by viewModel.healthRecords.collectAsState()
+    val cows by viewModel.cows.collectAsState()
+    var healthFilter by remember { mutableStateOf("All") }
+
+    val healthyCount = cows.count { it.status.equals("Healthy", true) || it.status.equals("HEALTHY", true) }.coerceAtLeast(healthRecords.count { it.severity.equals("Healthy", true) })
+    val sickCount = cows.count { it.status.equals("Sick", true) || it.status.equals("SICK", true) || it.status.equals("UNDER_TREATMENT", true) } + healthRecords.count { it.severity.equals("Sick", true) }
+    val vaccineDueCount = cows.count { it.status.equals("Due Vaccine", true) || it.vaccine.contains("due", true) }
+
+    val filteredRecords = healthRecords.filter { hr ->
+        when (healthFilter) {
+            "Healthy" -> hr.severity.equals("Healthy", true) || hr.severity.equals("HEALTHY", true)
+            "Sick" -> hr.severity.equals("Sick", true) || hr.severity.equals("SICK", true) || hr.severity.equals("UNDER_TREATMENT", true)
+            "Vaccine Due" -> hr.severity.equals("Due Vaccine", true) || hr.severity.equals("DUE_VACCINE", true)
+            else -> true
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -1393,51 +1561,83 @@ fun HealthListScreen(viewModel: HambaaViewModel) {
         })
 
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            // 3-Column Health Overview
+            // 3-Column Health Overview (Clickable to Filter)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Surface(color = Color.White, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, BorderGreen), modifier = Modifier.weight(1f)) {
+                Surface(
+                    color = if (healthFilter == "Healthy") SoftGreenContainer else Color.White,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, BorderGreen),
+                    modifier = Modifier.weight(1f).clickable { healthFilter = if (healthFilter == "Healthy") "All" else "Healthy" }
+                ) {
                     Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("43", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = PrimaryForest)
+                        Text("$healthyCount", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = PrimaryForest)
                         Text("Healthy", fontSize = 10.sp, color = TextMuted)
                     }
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                Surface(color = Color(0xFFFFEBEE), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Color(0xFFFFCDD2)), modifier = Modifier.weight(1f)) {
+                Surface(
+                    color = if (healthFilter == "Sick") Color(0xFFFFCDD2) else Color(0xFFFFEBEE),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Color(0xFFFFCDD2)),
+                    modifier = Modifier.weight(1f).clickable { healthFilter = if (healthFilter == "Sick") "All" else "Sick" }
+                ) {
                     Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("2", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = ErrorRed)
+                        Text("$sickCount", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = ErrorRed)
                         Text("Sick", fontSize = 10.sp, color = ErrorRed)
                     }
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                Surface(color = Color(0xFFFEF3C7), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Color(0xFFFDE68A)), modifier = Modifier.weight(1f)) {
+                Surface(
+                    color = if (healthFilter == "Vaccine Due") Color(0xFFFDE68A) else Color(0xFFFEF3C7),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+                    modifier = Modifier.weight(1f).clickable { healthFilter = if (healthFilter == "Vaccine Due") "All" else "Vaccine Due" }
+                ) {
                     Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("3", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = WarningAmber)
+                        Text("$vaccineDueCount", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = WarningAmber)
                         Text("Vaccine Due", fontSize = 10.sp, color = WarningAmber)
                     }
                 }
             }
 
+            // Filter Chips Row
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("All", "Healthy", "Sick", "Vaccine Due").forEach { filter ->
+                    FilterChip(
+                        selected = healthFilter == filter,
+                        onClick = { healthFilter = filter },
+                        label = { Text(filter, fontSize = 11.sp) }
+                    )
+                }
+            }
+
             // Health Records List
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                healthRecords.forEach { hr ->
-                    Surface(
-                        color = Color.White,
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, if (hr.severity == "Sick") Color(0xFFFFCDD2) else BorderGreen),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("${hr.cowName} (#${hr.cowId})", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextCharcoal)
-                                CowStatusBadge(hr.severity)
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(hr.condition, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextCharcoal)
-                            Text("Rx: ${hr.medication} • ${hr.vet}", fontSize = 11.sp, color = TextMuted)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Logged: ${hr.date}", fontSize = 10.sp, color = TextMuted)
-                                Text("Next: ${hr.nextCheckup}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrimaryForest)
+            if (filteredRecords.isEmpty()) {
+                Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    Text("No records found for '$healthFilter'", fontSize = 13.sp, color = TextMuted)
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    filteredRecords.forEach { hr ->
+                        Surface(
+                            color = Color.White,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, if (hr.severity == "Sick") Color(0xFFFFCDD2) else BorderGreen),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("${hr.cowName} (#${hr.cowId})", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextCharcoal)
+                                    CowStatusBadge(hr.severity)
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(hr.condition, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextCharcoal)
+                                Text("Rx: ${hr.medication} • ${hr.vet}", fontSize = 11.sp, color = TextMuted)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Logged: ${hr.date}", fontSize = 10.sp, color = TextMuted)
+                                    Text("Next: ${hr.nextCheckup}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrimaryForest)
+                                }
                             }
                         }
                     }
@@ -1450,8 +1650,14 @@ fun HealthListScreen(viewModel: HambaaViewModel) {
 // -----------------------------------------------------------------------------
 // 11. ADD HEALTH RECORD SCREEN
 // -----------------------------------------------------------------------------
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddHealthScreen(viewModel: HambaaViewModel) {
+    val cows by viewModel.cows.collectAsState()
+    var selectedCowId by remember { mutableStateOf(cows.firstOrNull()?.id ?: "HB-101") }
+    var selectedCowName by remember { mutableStateOf(cows.firstOrNull()?.let { "${it.name} (${it.id})" } ?: "Select Cow") }
+    var expandedCow by remember { mutableStateOf(false) }
+
     var condition by remember { mutableStateOf("Preventive FMD Vaccination") }
     var symptoms by remember { mutableStateOf("Normal temperature, active appetite") }
     var diagnosis by remember { mutableStateOf("Fit for seasonal immunization") }
@@ -1475,6 +1681,41 @@ fun AddHealthScreen(viewModel: HambaaViewModel) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column {
+                        Text("Select Cow *", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextCharcoal)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        ExposedDropdownMenuBox(
+                            expanded = expandedCow,
+                            onExpandedChange = { expandedCow = !expandedCow },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedTextField(
+                                value = selectedCowName,
+                                onValueChange = {},
+                                readOnly = true,
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCow) },
+                                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                textStyle = TextStyle(color = TextCharcoal, fontSize = 14.sp)
+                            )
+                            ExposedDropdownMenu(
+                                expanded = expandedCow,
+                                onDismissRequest = { expandedCow = false }
+                            ) {
+                                cows.forEach { cow ->
+                                    DropdownMenuItem(
+                                        text = { Text("${cow.name} (${cow.id})") },
+                                        onClick = {
+                                            selectedCowId = cow.id
+                                            selectedCowName = "${cow.name} (${cow.id})"
+                                            expandedCow = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Column {
                         Text("Health Condition *", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextCharcoal)
                         Spacer(modifier = Modifier.height(4.dp))
@@ -1509,7 +1750,7 @@ fun AddHealthScreen(viewModel: HambaaViewModel) {
             }
 
             Button(
-                onClick = { viewModel.addHealthRecord("HB-101", condition, symptoms, diagnosis, treatment, medication, vet) },
+                onClick = { viewModel.addHealthRecord(selectedCowId, condition, symptoms, diagnosis, treatment, medication, vet) },
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryForest),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().height(50.dp)
@@ -1674,6 +1915,90 @@ fun EmployeeDetailsScreen(viewModel: HambaaViewModel) {
                     DetailRow("Monthly Salary", emp.salary)
                     DetailRow("Assigned Shift", emp.shift)
                     DetailRow("Task Completion", emp.tasksDone)
+                }
+            }
+
+            // Assign Task Card
+            var taskTitle by remember { mutableStateOf("") }
+            var taskDesc by remember { mutableStateOf("") }
+            var taskAssignedSuccess by remember { mutableStateOf(false) }
+
+            Surface(
+                color = Color.White,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, BorderGreen),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Assign Task to ${emp.name}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PrimaryForest)
+                    HambaaOutlinedTextField(
+                        value = taskTitle,
+                        onValueChange = { taskTitle = it },
+                        placeholder = { Text("Task Title (e.g. Disinfect Bay 2)") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    HambaaOutlinedTextField(
+                        value = taskDesc,
+                        onValueChange = { taskDesc = it },
+                        placeholder = { Text("Task Instructions / Description") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = {
+                            if (taskTitle.isNotBlank()) {
+                                viewModel.assignTaskToEmployee(emp.id, taskTitle, taskDesc, "High", emp.role)
+                                taskTitle = ""
+                                taskDesc = ""
+                                taskAssignedSuccess = true
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryForest),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().height(44.dp)
+                    ) {
+                        Text("Assign Task", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                    if (taskAssignedSuccess) {
+                        Text("Task successfully assigned to ${emp.name}!", fontSize = 11.sp, color = SecondaryFresh, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            // Tasks & Live Updates Card
+            val cleaningTasks by viewModel.cleaningTasks.collectAsState()
+
+            Surface(
+                color = Color.White,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, BorderGreen),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Tasks & Live Updates", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PrimaryForest)
+                    if (cleaningTasks.isEmpty()) {
+                        Text("No tasks assigned yet.", fontSize = 12.sp, color = TextMuted)
+                    } else {
+                        cleaningTasks.forEach { task ->
+                            Surface(
+                                color = BgCream,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text(task.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextCharcoal)
+                                        CowStatusBadge(task.status)
+                                    }
+                                    if (task.desc.isNotBlank()) {
+                                        Text(task.desc, fontSize = 11.sp, color = TextMuted)
+                                    }
+                                    if (task.notes.isNotBlank()) {
+                                        Text("Update / Report: ${task.notes}", fontSize = 11.sp, color = PrimaryForest, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
